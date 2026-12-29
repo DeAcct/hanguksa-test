@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { computed, ref, shallowRef, watchEffect } from 'vue'
+import { computed, ref, shallowRef, watch, watchEffect } from 'vue'
 import { observeChanges, prefs, snapshot, write, type Data } from '../db'
 import {
   defaults,
@@ -12,6 +12,7 @@ import {
 import { studyPlan } from '../services/scheduler'
 import { generate, pending, recoverInterrupted } from '../services/generation'
 import { changeFolder, ingest, isStudyNote, syncFolder } from '../services/obsidian'
+import { watchFolder } from '../services/folderWatch'
 import { remind } from '../services/notifications'
 import { statistics } from '../services/statistics'
 import { day, countdown } from '../services/time'
@@ -173,13 +174,76 @@ export const useApp = defineStore('app', () => {
   function cancel() {
     controller?.abort()
   }
-  async function sync(manual = false) {
-    if (syncing.value || !settings.value.folderHandle) return
+  const folderPermission = ref<PermissionState>()
+  const requestingRead = ref(false)
+  let permissionCheck = 0
+  async function checkFolderPermission(request = false) {
+    const { folderHandle, folderId } = settings.value
+    if (!folderHandle || requestingRead.value) return
+    const check = ++permissionCheck
+    requestingRead.value = request
+    try {
+      const state = request
+        ? await folderHandle.requestPermission({ mode: 'read' })
+        : await folderHandle.queryPermission({ mode: 'read' })
+      if (check !== permissionCheck || folderId !== settings.value.folderId) return
+      folderPermission.value = state
+      if (request && state === 'denied')
+        tell('브라우저 설정에서 폴더 읽기 권한을 허용하세요.', true)
+    } catch (e) {
+      if (check !== permissionCheck) return
+      folderPermission.value = 'prompt'
+      if (request) tell(failure(e), true)
+    } finally {
+      if (check === permissionCheck) requestingRead.value = false
+    }
+  }
+  watch(
+    () => ready.value && settings.value.folderId,
+    (folderId, _, onCleanup) => {
+      permissionCheck++
+      requestingRead.value = false
+      folderPermission.value = undefined
+      syncError.value = ''
+      if (!folderId) return
+      const check = () => {
+        if (!document.hidden) void checkFolderPermission()
+      }
+      check()
+      window.addEventListener('focus', check)
+      document.addEventListener('visibilitychange', check)
+      onCleanup(() => {
+        window.removeEventListener('focus', check)
+        document.removeEventListener('visibilitychange', check)
+      })
+    },
+  )
+  watch(
+    () => folderPermission.value === 'granted' && settings.value.folderId,
+    (folderId, _, onCleanup) => {
+      const handle = settings.value.folderHandle
+      if (folderId && handle) onCleanup(watchFolder(handle, () => sync(false)))
+    },
+  )
+  let syncPending = false
+  async function sync(manual = true) {
+    const { folderId, folderHandle } = settings.value
+    if (!folderHandle || (!manual && document.hidden)) return
+    if (syncing.value) {
+      syncPending = true
+      return
+    }
+    if (manual && folderPermission.value !== 'granted') {
+      await checkFolderPermission(true)
+      return
+    }
     syncing.value = true
     try {
-      const changed = await syncFolder(settings.value, data.value.notes, manual)
+      const changed = await syncFolder(settings.value, data.value.notes)
+      if (folderId !== settings.value.folderId) return
       syncError.value = ''
       await refresh()
+      if (folderId !== settings.value.folderId) return
       if (manual)
         tell(changed ? changed + '개 필기를 반영했습니다.' : '폴더의 최신 상태를 확인했습니다.')
       if (
@@ -200,31 +264,37 @@ export const useApp = defineStore('app', () => {
           true,
         )
     } catch (e) {
+      if (folderId !== settings.value.folderId) return
       syncError.value = failure(e)
       if (manual) tell(syncError.value, true)
+      await checkFolderPermission()
       await refresh()
     } finally {
       syncing.value = false
+      if (syncPending) {
+        syncPending = false
+        if (folderPermission.value === 'granted') void sync(false)
+      }
     }
   }
   async function connect() {
-    const ok = await perform(async () => {
+    return perform(async () => {
       const handle = await window.showDirectoryPicker({ mode: 'read' })
-      if (!settings.value.folderHandle || !(await handle.isSameEntry(settings.value.folderHandle)))
-        await changeFolder(handle)
+      if (settings.value.folderHandle && (await handle.isSameEntry(settings.value.folderHandle))) {
+        await sync()
+        return
+      }
+      await changeFolder(handle)
     })
-    if (ok) await sync(true)
-    return ok
   }
   async function disconnect() {
     cancel()
     if (await perform(() => changeFolder(), '폴더 연결을 해제했습니다. 기존 카드는 유지됩니다.'))
       syncError.value = ''
   }
-  async function check() {
+  async function checkReminder() {
     if (document.hidden || !ready.value) return
     now.value = Date.now()
-    await sync()
     if (plan.value.queue.length)
       await remind(settings.value, now.value).catch((e) => tell(failure(e), true))
   }
@@ -242,13 +312,13 @@ export const useApp = defineStore('app', () => {
         window.addEventListener(event, () => {
           online.value = navigator.onLine
         })
-      window.addEventListener('focus', check)
-      document.addEventListener('visibilitychange', check)
-      setInterval(check, 60000)
+      window.addEventListener('focus', checkReminder)
+      document.addEventListener('visibilitychange', checkReminder)
+      setInterval(checkReminder, 60000)
       setInterval(() => {
         if (!document.hidden) now.value = Date.now()
       }, 15000)
-      await check()
+      await checkReminder()
     } catch (e) {
       tell(failure(e), true)
     }
@@ -266,6 +336,9 @@ export const useApp = defineStore('app', () => {
     error,
     syncError,
     syncing,
+    folderPermission,
+    requestingRead,
+    checkFolderPermission,
     progress,
     generating,
     today,
@@ -289,3 +362,8 @@ export const useApp = defineStore('app', () => {
     init,
   }
 })
+
+if (import.meta.hot) {
+  // Recreate the IndexedDB snapshot, folder observer and timers together on store edits.
+  import.meta.hot.accept(() => window.location.reload())
+}

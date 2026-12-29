@@ -89,7 +89,7 @@ watch(cardsView, () => {
   open.value = ''
 })
 function regenerate(n: Note) {
-  if (confirm(n.name + ' 필기를 Google에 다시 전송해 문제를 생성할까요? 기존 카드는 유지됩니다.'))
+  if (confirm(n.name + ' 필기를 Google에 다시 전송해 카드를 생성할까요? 기존 카드는 유지됩니다.'))
     void app.run([n], true)
 }
 </script>
@@ -98,10 +98,6 @@ function regenerate(n: Note) {
     <h1>보관함</h1>
     <ImportControls />
   </header>
-  <p class="muted">
-    진도표는 파일명 끝을 .schedule.md로 지정하면 가져오지 않습니다. 원본은 그대로 두며 이미지와 진도
-    기록은 출제에서 제외합니다.
-  </p>
   <p v-if="app.syncError" class="warning">{{ app.syncError }}</p>
   <div class="tabs">
     <RouterLink to="/library" :class="{ chosen: !cardsView }"
@@ -138,11 +134,11 @@ function regenerate(n: Note) {
           :disabled="!selected.length || !key.present || app.generating || !app.online"
           @click="app.run(selected)"
         >
-          <Sparkles />{{ resuming ? '이어서 생성' : '문제 생성' }}
+          <Sparkles />{{ resuming ? '이어서 생성' : '카드 생성' }}
         </button>
       </div>
       <p v-if="!key.present">
-        <RouterLink to="/settings?section=ai">Gemini API 키 입력</RouterLink> 후 문제를 생성할 수
+        <RouterLink to="/settings?section=ai">Gemini API 키 입력</RouterLink> 후 카드를 생성할 수
         있습니다.
       </p>
       <Notice />
@@ -183,7 +179,7 @@ function regenerate(n: Note) {
             :disabled="app.generating || !key.present || !app.online"
             @click="regenerate(n)"
           >
-            {{ app.interrupted(n) ? '이어서 생성' : '문제 다시 생성' }}
+            {{ app.interrupted(n) ? '이어서 생성' : '카드 다시 생성' }}
           </button>
         </div>
       </div>
@@ -212,7 +208,7 @@ function regenerate(n: Note) {
         <option value="">모든 태그</option>
         <option v-for="v in tags" :key="v">{{ v }}</option>
       </select>
-      <select v-model="type" aria-label="문제 유형">
+      <select v-model="type" aria-label="카드 유형">
         <option value="">모든 유형</option>
         <option v-for="(label, k) in typeNames" :key="k" :value="k">{{ label }}</option>
       </select>
@@ -247,6 +243,6 @@ function regenerate(n: Note) {
   <div v-else class="empty">
     <Layers />
     <h2>아직 카드가 없습니다</h2>
-    <RouterLink to="/library">필기에서 문제 만들기</RouterLink>
+    <RouterLink to="/library">필기에서 카드 만들기</RouterLink>
   </div>
 </template>

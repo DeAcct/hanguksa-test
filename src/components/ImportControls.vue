@@ -15,7 +15,7 @@ async function picked(e: Event) {
   if (selection.length && (await app.importFiles(selection))) await router.push('/library')
 }
 async function choose() {
-  if (app.settings.folderHandle) await app.sync(true)
+  if (app.settings.folderHandle) await app.sync()
   else if (app.canPick) {
     if (await app.connect()) await router.push('/library')
   } else folder.value?.click()

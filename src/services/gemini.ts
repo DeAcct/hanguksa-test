@@ -149,7 +149,7 @@ export async function generatePart(source: string, key: string, signal: AbortSig
       if (retry === 3 || delay > 120000) {
         if (res?.status === 503)
           throw new UserError(
-            `Gemini 서비스를 일시적으로 사용할 수 없습니다(HTTP 503). 총 ${retry + 1}회 시도했습니다. 잠시 후 다시 생성하세요.`,
+            'Gemini 서비스를 일시적으로 사용할 수 없습니다(HTTP 503). 잠시 후 다시 생성하세요.',
           )
         throw new UserError(
           quota
@@ -165,7 +165,7 @@ export async function generatePart(source: string, key: string, signal: AbortSig
     }
     if ([401, 403].includes(res.status))
       throw new UserError('API 키와 모델 접근 권한을 확인하세요.')
-    if (res.status === 400) throw new UserError('API 키나 요청 필드, 응답 스키마를 확인하세요.')
+    if (res.status === 400) throw new UserError('Gemini가 요청을 거부했습니다. API 키를 확인하세요.')
     if (!res.ok) throw new UserError('Gemini 요청이 실패했습니다. HTTP ' + res.status)
     const data: unknown = await res.json().catch(() => null)
     const measured = usage(data)

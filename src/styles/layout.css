@@ -73,6 +73,11 @@ main {
   margin-bottom: 24px;
   gap: 8px;
 }
+.page-head > h1 {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
 .date {
   color: var(--muted);
   font-size: 0.9375rem;

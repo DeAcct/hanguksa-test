@@ -72,14 +72,16 @@ async function persist() {
 <template>
   <section class="setting">
     <h2>백업과 저장소</h2>
-    <p>
-      데이터는 현재 기기와 브라우저에 저장됩니다. 사이트 데이터를 지우기 전에 원문이 포함된 JSON
-      백업을 안전한 곳에 보관하세요.
-    </p>
-    <div class="row">
-      <button @click="app.perform(backup)"><Download />JSON 내보내기</button>
-      <button @click="input?.click()"><Upload />JSON 가져오기</button>
-      <input hidden type="file" ref="input" accept=".json,application/json" @change="load" />
+    <div class="setting-row">
+      <div>
+        학습 데이터 백업
+        <small>사이트 데이터를 지우기 전에 원문이 포함된 JSON 백업을 안전한 곳에 보관하세요.</small>
+      </div>
+      <div class="row">
+        <button @click="app.perform(backup)"><Download />JSON 내보내기</button>
+        <button @click="input?.click()"><Upload />JSON 가져오기</button>
+        <input hidden type="file" ref="input" accept=".json,application/json" @change="load" />
+      </div>
     </div>
     <div v-if="incoming" class="editor">
       <h3>복원할 데이터</h3>
@@ -99,9 +101,17 @@ async function persist() {
         <button @click="incoming = undefined">취소</button>
       </div>
     </div>
-    <p>{{ capacity }} {{ persistent ? '영구 저장 허용됨' : '' }}</p>
-    <div class="row">
+    <div class="setting-row">
+      <div>
+        브라우저 저장소
+        <small>데이터는 현재 기기와 브라우저에 저장됩니다.</small>
+        <small v-if="capacity">{{ capacity }}</small>
+      </div>
       <button v-if="available && !persistent" @click="persist">영구 저장 요청</button>
+      <small v-if="persistent">영구 저장 허용됨</small>
+    </div>
+    <div class="setting-row">
+      <div>이 기기의 학습 기록 초기화</div>
       <button
         class="danger ghost"
         :disabled="app.busy || app.generating"

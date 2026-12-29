@@ -180,12 +180,10 @@ export async function changeFolder(handle?: FileSystemDirectoryHandle) {
     })
   })
 }
-export async function syncFolder(s: Preferences, notes: Note[], request = false) {
+export async function syncFolder(s: Preferences, notes: Note[]) {
   const handle = s.folderHandle
   if (!handle || !s.folderId) return
-  const permission = request
-    ? await handle.requestPermission({ mode: 'read' })
-    : await handle.queryPermission({ mode: 'read' })
+  const permission = await handle.queryPermission({ mode: 'read' })
   if (permission !== 'granted') {
     if (notes.some((n) => n.folderId === s.folderId && n.sourceStatus === 'linked'))
       await write(async (tx) => {

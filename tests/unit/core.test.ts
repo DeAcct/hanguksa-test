@@ -139,7 +139,7 @@ describe('Gemini', () => {
     vi.stubGlobal('fetch', fetch)
     const promise = expect(
       generatePart(clean, 'test', new AbortController().signal, { attempts: 0 } as Job),
-    ).rejects.toThrow(status === 503 ? /HTTP 503.*4회/ : /./)
+    ).rejects.toThrow(status === 503 ? /HTTP 503.*잠시 후 다시 생성하세요/ : /./)
     await vi.advanceTimersByTimeAsync(4999)
     expect(fetch).toHaveBeenCalledTimes(1)
     await vi.runAllTimersAsync()

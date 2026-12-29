@@ -49,6 +49,11 @@ test('동기화, 생성, 평가, 검증 실패 시 원자성', async () => {
   expect(data.cards[0]).toMatchObject({ id: c.id, explanation: '직접 수정', fsrs: rated.fsrs })
   const backup = await validateBackup(JSON.parse(JSON.stringify(exportData(data))))
   expect(backup.settings).not.toHaveProperty('folderHandle')
+  const legacy = await validateBackup({
+    ...backup,
+    settings: { ...backup.settings, autoSyncEnabled: true },
+  })
+  expect(legacy.settings).toEqual(backup.settings)
   expect(conflicts(data, backup)).toBe(0)
   expect(conflicts(data, { ...backup, reviews: [] })).toBeGreaterThan(0)
   await expect(restore({ ...backup, notes: [] }, true, data.settings.revision)).rejects.toThrow()

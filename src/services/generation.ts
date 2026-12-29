@@ -24,7 +24,7 @@ export function pending(n: Note) {
 type Output = Awaited<ReturnType<typeof generatePart>>[number]
 const expired = (j: Job) => Date.now() - j.heartbeat > 300000
 const generationLock = 'recall-generation'
-const inProgress = '다른 탭에서 문제를 생성 중입니다.'
+const inProgress = '다른 탭에서 카드를 생성 중입니다.'
 
 // The browser releases a Web Lock on tab closure, even when no cleanup handler ran.
 export async function recoverInterrupted(jobs: StoredJob[]) {

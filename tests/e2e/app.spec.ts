@@ -75,16 +75,16 @@ test('파일에서 복습까지, 오프라인 유지와 백업', async ({ page, 
   })
   await setup(page)
   await upload(page)
-  await expect(page.getByRole('button', { name: '문제 생성' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: '카드 생성' })).toBeDisabled()
   await keyEntry(page)
-  await page.getByRole('button', { name: '문제 생성' }).click()
+  await page.getByRole('button', { name: '카드 생성' }).click()
   await expect(page.getByText('생성 완료 / 카드 2장')).toBeVisible()
   await page.locator('input[accept*=".md"]').setInputFiles({
     name: 'lecture.md',
     mimeType: 'text/markdown',
     buffer: Buffer.from(readFileSync('tests/fixtures/lecture.md', 'utf8').replace('[ ]', '[x]')),
   })
-  await expect(page.getByRole('button', { name: '문제 생성' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '카드 생성' })).toHaveCount(0)
   expect(requests).toEqual([
     'https://generativelanguage.googleapis.com/v1beta/models/gemini-helium:generateContent',
   ])
@@ -163,7 +163,7 @@ test('Helium 503 이후 Hydrogen에서 생성한 카드를 한 번만 저장한�
   await setup(page)
   await upload(page)
   await keyEntry(page)
-  await page.getByRole('button', { name: '문제 생성' }).click()
+  await page.getByRole('button', { name: '카드 생성' }).click()
   await expect(page.getByText('생성 완료 / 카드 1장')).toBeVisible()
   expect(urls).toEqual([
     'https://generativelanguage.googleapis.com/v1beta/models/gemini-helium:generateContent',
@@ -206,7 +206,7 @@ test('출제 실패 후 새로고침해도 완료한 파일과 구간은 다시 
   )
   await expect(page.getByText('생성 대상 2 / 2개')).toBeVisible()
   await keyEntry(page)
-  await page.getByRole('button', { name: '문제 생성' }).click()
+  await page.getByRole('button', { name: '카드 생성' }).click()
   await expect(page.getByRole('alert')).toContainText('503')
   await expect(page.getByText('생성 완료 / 카드 1장')).toBeVisible()
   await expect(page.getByText(/2개 구간 중 1개 완료 .* 카드 0장/)).toBeVisible()
@@ -244,12 +244,12 @@ test('다른 탭의 출제는 보호하고 도중에 닫힌 탭의 작업은 즉
   })
   await keyEntry(page)
   const waiting = page.waitForResponse((response) => response.status() === 503)
-  await page.getByRole('button', { name: '문제 생성' }).click()
+  await page.getByRole('button', { name: '카드 생성' }).click()
   await waiting
   const other = await context.newPage()
   await setup(other)
   await keyEntry(other)
-  await other.getByRole('button', { name: '문제 생성' }).click()
+  await other.getByRole('button', { name: '카드 생성' }).click()
   await expect(other.getByRole('alert')).toContainText('다른 탭')
   expect(sent).toHaveLength(2)
   await page.close()
@@ -268,7 +268,7 @@ test('두 탭에서 같은 카드를 평가해도 한 번만 저장', async ({ p
   await setup(page)
   await upload(page)
   await keyEntry(page)
-  await page.getByRole('button', { name: '문제 생성' }).click()
+  await page.getByRole('button', { name: '카드 생성' }).click()
   await expect(page.getByText('생성 완료 / 카드 1장')).toBeVisible()
   await page.goto('./#/review')
   const other = await context.newPage()
@@ -384,13 +384,104 @@ test('브라우저 내부 테스트 폴더의 읽기 권한과 이름 변경, �
     await writer.close()
     await sub.removeEntry('lecture.md')
   }, generated.evidence)
-  await page.reload()
   await expect(page.getByText('week1/renamed.md')).toBeVisible()
   await expect(page.getByRole('link', { name: '필기 1' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByText('week1/renamed.md')).toBeVisible()
+  await page.getByText('week1/renamed.md').click()
+  await page.evaluate(async () => {
+    const folder = await (await navigator.storage.getDirectory()).getDirectoryHandle('lectures')
+    const sub = await folder.getDirectoryHandle('week1')
+    const writer = await (await sub.getFileHandle('renamed.md')).createWritable()
+    await writer.write('수정한 강의 필기')
+    await writer.close()
+  })
+  await expect(page.getByText('수정한 강의 필기', { exact: true })).toBeVisible()
   await page.evaluate(async () => {
     const folder = await (await navigator.storage.getDirectory()).getDirectoryHandle('lectures')
     await (await folder.getDirectoryHandle('week1')).removeEntry('renamed.md')
   })
-  await page.getByRole('button', { name: '동기화', exact: true }).click()
   await expect(page.getByText(/원본 없음/)).toBeVisible()
+})
+
+test('폴더 읽기 권한이 돌아오면 동기화를 재개하고 연결 해제 시 중단한다', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.showDirectoryPicker = async () =>
+      (await navigator.storage.getDirectory()).getDirectoryHandle('lectures', { create: true })
+    FileSystemDirectoryHandle.prototype.queryPermission = async ({ mode } = {}) => {
+      if (mode !== 'read') throw new Error('Expected read-only mode')
+      return sessionStorage.getItem('folderAccess') === 'prompt' ? 'prompt' : 'granted'
+    }
+    FileSystemDirectoryHandle.prototype.requestPermission = async ({ mode } = {}) => {
+      if (mode !== 'read') throw new Error('Expected read-only mode')
+      sessionStorage.setItem('folderAccess', 'granted')
+      return 'granted'
+    }
+  })
+  await setup(page)
+  await page.getByRole('link', { name: '설정', exact: true }).click()
+  const row = page.locator('.setting-row').filter({ hasText: '폴더 읽기 권한' })
+  const allow = row.getByRole('button', { name: '권한 허용' })
+  await expect(row).toHaveCount(0)
+  await page.getByRole('button', { name: '폴더 연결' }).click()
+  await expect(row.getByText('허용됨')).toBeVisible()
+  await expect(page.getByText(/자동 동기화|수동 동기화|권한 확인 및 동기화/)).toHaveCount(0)
+
+  await page.evaluate(() => {
+    sessionStorage.setItem('folderAccess', 'prompt')
+    window.dispatchEvent(new Event('focus'))
+  })
+  await expect(allow).toBeVisible()
+  await page.evaluate(async () => {
+    const folder = await (await navigator.storage.getDirectory()).getDirectoryHandle('lectures')
+    const file = await folder.getFileHandle('new.md', { create: true })
+    const writer = await file.createWritable()
+    await writer.write('새 필기')
+    await writer.close()
+  })
+  await allow.click()
+  await expect(row.getByText('허용됨')).toBeVisible()
+  await expect(allow).toHaveCount(0)
+  await page.getByRole('link', { name: '보관함', exact: true }).click()
+  await expect(page.getByText('new.md', { exact: true })).toBeVisible()
+  await page.getByRole('link', { name: '설정', exact: true }).click()
+  await page.getByRole('button', { name: '연결 해제' }).click()
+  await expect(row).toHaveCount(0)
+  await page.evaluate(async () => {
+    const folder = await (await navigator.storage.getDirectory()).getDirectoryHandle('lectures')
+    await folder.getFileHandle('detached.md', { create: true })
+    window.dispatchEvent(new Event('focus'))
+  })
+  await page.getByRole('link', { name: '보관함', exact: true }).click()
+  await expect(page.getByRole('link', { name: '필기 1' })).toBeVisible()
+  await expect(page.getByText('detached.md')).toHaveCount(0)
+})
+
+test('변경 이벤트가 없으면 화면 복귀와 주기 확인으로 동기화한다', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'FileSystemObserver', { value: undefined })
+    window.showDirectoryPicker = async () =>
+      (await navigator.storage.getDirectory()).getDirectoryHandle('lectures', { create: true })
+  })
+  await page.clock.install()
+  await setup(page)
+  await page.getByRole('button', { name: /필기 폴더 연결/ }).click()
+  await page.getByRole('link', { name: '보관함', exact: true }).click()
+  const addNote = (name: string) =>
+    page.evaluate(async (name) => {
+      const folder = await (await navigator.storage.getDirectory()).getDirectoryHandle('lectures')
+      const file = await folder.getFileHandle(name, { create: true })
+      const writer = await file.createWritable()
+      await writer.write(name)
+      await writer.close()
+    }, name)
+  await addNote('focus.md')
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await expect(page.getByText('focus.md', { exact: true })).toBeVisible()
+  await addNote('timer.md')
+  await page.clock.fastForward(15000)
+  await expect(page.getByText('timer.md', { exact: true })).toBeVisible()
+  await addNote('manual.md')
+  await page.getByRole('button', { name: '동기화', exact: true }).click()
+  await expect(page.getByText('manual.md', { exact: true })).toBeVisible()
 })
