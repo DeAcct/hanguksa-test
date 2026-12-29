@@ -2,11 +2,21 @@ import { openDB, type DBSchema, type IDBPTransaction } from 'idb'
 import {
   defaults,
   type Card,
+  type Generated,
   type Job,
   type Note,
   type Preferences,
   type Review,
 } from '../types/domain'
+
+// Only completed, validated parts are staged locally. They are not study cards or backup data.
+export type GenerationCheckpoint = {
+  version: 1
+  completed: number
+  total: number
+  cards: (Generated & { fingerprint: string })[]
+}
+export type StoredJob = Job & { checkpoint?: GenerationCheckpoint; guarded?: boolean }
 
 interface RecallDB extends DBSchema {
   notes: { key: string; value: Note; indexes: { relativePath: string; contentHash: string } }
@@ -17,7 +27,11 @@ interface RecallDB extends DBSchema {
   }
   reviews: { key: string; value: Review; indexes: { cardId: string; reviewedAt: number } }
   settings: { key: string; value: Preferences }
-  generationJobs: { key: string; value: Job; indexes: { noteId: string; contentHash: string } }
+  generationJobs: {
+    key: string
+    value: StoredJob
+    indexes: { noteId: string; contentHash: string }
+  }
 }
 const tables = ['notes', 'cards', 'reviews', 'settings', 'generationJobs'] as const
 export type WriteTx = IDBPTransaction<RecallDB, typeof tables, 'readwrite'>

@@ -41,7 +41,7 @@ export function exportData(data: Data): Backup {
     cards: data.cards,
     reviews: data.reviews,
     notes: data.notes,
-    generationJobs: data.generationJobs.map((j) =>
+    generationJobs: data.generationJobs.map(({ checkpoint: _, guarded: _guarded, ...j }) =>
       j.status === 'running' ? { ...j, status: 'cancelled', completedAt: Date.now() } : j,
     ),
   }

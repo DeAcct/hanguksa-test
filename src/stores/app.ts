@@ -10,7 +10,7 @@ import {
   type Settings,
 } from '../types/domain'
 import { studyPlan } from '../services/scheduler'
-import { generate, pending } from '../services/generation'
+import { generate, pending, recoverInterrupted } from '../services/generation'
 import { changeFolder, ingest, isStudyNote, syncFolder } from '../services/obsidian'
 import { remind } from '../services/notifications'
 import { statistics } from '../services/statistics'
@@ -27,6 +27,22 @@ export const useApp = defineStore('app', () => {
   })
   const settings = computed(() => data.value.settings)
   const studyNotes = computed(() => data.value.notes.filter(isStudyNote))
+  const latestJobs = computed(() => {
+    const jobs = new Map<string, Data['generationJobs'][number]>()
+    for (const job of data.value.generationJobs) {
+      const previous = jobs.get(job.noteId)
+      if (!previous || previous.createdAt < job.createdAt) jobs.set(job.noteId, job)
+    }
+    return jobs
+  })
+  function interrupted(note: Note) {
+    const job = latestJobs.value.get(note.id)
+    if (
+      job?.contentHash === note.contentHash &&
+      (job.status === 'failed' || job.status === 'cancelled')
+    )
+      return job
+  }
   const ready = ref(false),
     online = ref(navigator.onLine),
     now = ref(Date.now()),
@@ -143,7 +159,9 @@ export const useApp = defineStore('app', () => {
       tell(complete + '개 필기에서 카드 ' + count + '장을 확인했습니다.')
     } catch (e) {
       tell(
-        controller.signal.aborted ? '생성을 중단했습니다. 완료된 필기는 유지됩니다.' : failure(e),
+        controller.signal.aborted
+          ? '생성을 중단했습니다. 보관함에서 이어서 생성할 수 있습니다.'
+          : failure(e),
         !controller.signal.aborted,
       )
     } finally {
@@ -172,7 +190,11 @@ export const useApp = defineStore('app', () => {
       )
         void run(
           data.value.notes.filter(
-            (n) => n.sourceStatus === 'linked' && pending(n) && n.generationStatus !== 'failed',
+            (n) =>
+              n.sourceStatus === 'linked' &&
+              pending(n) &&
+              n.generationStatus !== 'failed' &&
+              !interrupted(n),
           ),
           false,
           true,
@@ -213,6 +235,7 @@ export const useApp = defineStore('app', () => {
         'HTTPS 또는 localhost에서 열고 저장소 접근을 허용하세요.',
       )
       await refresh()
+      if (await recoverInterrupted(data.value.generationJobs)) await refresh()
       ready.value = true
       observeChanges(() => void refresh())
       for (const event of ['online', 'offline'])
@@ -233,6 +256,7 @@ export const useApp = defineStore('app', () => {
   return {
     data,
     studyNotes,
+    interrupted,
     settings,
     ready,
     online,

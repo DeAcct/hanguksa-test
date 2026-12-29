@@ -118,8 +118,8 @@ function ics() {
     <section class="setting" id="ai">
       <h2>Gemini API 키</h2>
       <p>
-        Gemini Helium으로 카드를 만들 때만 필요합니다. 키는 새로고침하면 사라지며 브라우저 개발자
-        도구에서 보일 수 있습니다.
+        카드 생성에는 Gemini Helium을 사용합니다. 503 오류가 발생하면 Gemini Hydrogen으로
+        재시도합니다. 키는 새로고침하면 사라지며 브라우저 개발자 도구에서 보일 수 있습니다.
       </p>
       <form class="row" @submit.prevent="setKey">
         <input

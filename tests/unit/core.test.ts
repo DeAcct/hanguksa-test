@@ -54,6 +54,56 @@ describe('학습 본문', () => {
   })
 })
 describe('Gemini', () => {
+  const primary =
+    'https://generativelanguage.googleapis.com/v1beta/models/gemini-helium:generateContent'
+  const fallback =
+    'https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent'
+
+  it('503 이후 Hydrogen으로 같은 요청을 보내고 새 요청은 Helium으로 시작한다', async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('navigator', { onLine: true })
+    const fetch = vi
+      .fn(async (_url: string, _options: RequestInit) => Response.json(response()))
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+    vi.stubGlobal('fetch', fetch)
+    const job = {
+      attempts: 0,
+      inputTokens: 0,
+      outputTokens: 0,
+      reasoningTokens: 0,
+      measured: 0,
+    } as Job
+    const signal = new AbortController().signal
+    const first = generatePart(clean, 'test', signal, job)
+    await vi.runAllTimersAsync()
+    expect(await first).toMatchObject([generated])
+    expect(fetch.mock.calls[1]?.[1]).toEqual(fetch.mock.calls[0]?.[1])
+    expect(job).toMatchObject({
+      attempts: 2,
+      inputTokens: 100,
+      outputTokens: 30,
+      reasoningTokens: 20,
+      measured: 1,
+    })
+    await generatePart(clean, 'test', signal, job)
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual([primary, fallback, primary])
+  })
+
+  it('503 대기 중에 취소하면 대체 요청을 보내지 않는다', async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('navigator', { onLine: true })
+    const fetch = vi.fn(async () => new Response(null, { status: 503 }))
+    vi.stubGlobal('fetch', fetch)
+    const controller = new AbortController()
+    const result = expect(
+      generatePart(clean, 'test', controller.signal, { attempts: 0 } as Job),
+    ).rejects.toMatchObject({ name: 'AbortError' })
+    await vi.advanceTimersByTimeAsync(500)
+    controller.abort()
+    await result
+    expect(fetch).toHaveBeenCalledTimes(1)
+  })
+
   it('근거가 없으면 검토로 보내고 공백, 중복, 추론을 제외한다', async () => {
     const data = response([
       generated,
@@ -78,20 +128,27 @@ describe('Gemini', () => {
     [401, 1],
     [403, 1],
     [429, 4],
+    [500, 4],
     [503, 4],
   ])('HTTP %i 재시도 제한', async (status, count) => {
     vi.useFakeTimers()
     vi.stubGlobal('navigator', { onLine: true })
-    const fetch = vi.fn(async () => new Response('', { status, headers: { 'Retry-After': '5' } }))
+    const fetch = vi.fn(
+      async (_url: string) => new Response('', { status, headers: { 'Retry-After': '5' } }),
+    )
     vi.stubGlobal('fetch', fetch)
     const promise = expect(
       generatePart(clean, 'test', new AbortController().signal, { attempts: 0 } as Job),
-    ).rejects.toThrow()
+    ).rejects.toThrow(status === 503 ? /HTTP 503.*4회/ : /./)
     await vi.advanceTimersByTimeAsync(4999)
     expect(fetch).toHaveBeenCalledTimes(1)
     await vi.runAllTimersAsync()
     await promise
     expect(fetch).toHaveBeenCalledTimes(count)
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual([
+      primary,
+      ...Array(count - 1).fill(status === 503 ? fallback : primary),
+    ])
   })
 })
 describe('복습 정책', () => {

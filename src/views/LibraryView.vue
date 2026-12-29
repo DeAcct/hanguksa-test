@@ -18,6 +18,12 @@ const statuses = { new: '새 필기', changed: '내용 변경', failed: '생성 
 function status(n: Note) {
   if (n.sourceStatus === 'missing') return '원본 없음'
   if (n.sourceStatus === 'denied') return '권한 필요'
+  const job = app.interrupted(n)
+  if (job) {
+    const label = job.status === 'cancelled' ? '생성 중단' : '생성 실패'
+    const saved = job.checkpoint
+    return saved ? `${label} · ${saved.total}개 구간 중 ${saved.completed}개 완료` : label
+  }
   return n.normalizedContent ? statuses[n.generationStatus] : '학습 본문 없음'
 }
 const selection = ref<string[]>([]),
@@ -29,6 +35,7 @@ const selection = ref<string[]>([]),
   filter = ref('active')
 const pendingNotes = computed(() => app.studyNotes.filter(pending))
 const selected = computed(() => pendingNotes.value.filter((n) => selection.value.includes(n.id)))
+const resuming = computed(() => selected.value.some(app.interrupted))
 watch(
   pendingNotes,
   (notes, previous) => {
@@ -92,8 +99,8 @@ function regenerate(n: Note) {
     <ImportControls />
   </header>
   <p class="muted">
-    진도표는 파일명 끝을 .schedule.md로 지정하면 가져오지 않습니다. 원본은 그대로 두며 이미지와
-    진도 기록은 출제에서 제외합니다.
+    진도표는 파일명 끝을 .schedule.md로 지정하면 가져오지 않습니다. 원본은 그대로 두며 이미지와 진도
+    기록은 출제에서 제외합니다.
   </p>
   <p v-if="app.syncError" class="warning">{{ app.syncError }}</p>
   <div class="tabs">
@@ -131,7 +138,7 @@ function regenerate(n: Note) {
           :disabled="!selected.length || !key.present || app.generating || !app.online"
           @click="app.run(selected)"
         >
-          <Sparkles />문제 생성
+          <Sparkles />{{ resuming ? '이어서 생성' : '문제 생성' }}
         </button>
       </div>
       <p v-if="!key.present">
@@ -176,7 +183,7 @@ function regenerate(n: Note) {
             :disabled="app.generating || !key.present || !app.online"
             @click="regenerate(n)"
           >
-            문제 다시 생성
+            {{ app.interrupted(n) ? '이어서 생성' : '문제 다시 생성' }}
           </button>
         </div>
       </div>

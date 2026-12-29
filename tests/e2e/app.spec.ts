@@ -93,7 +93,9 @@ test('파일에서 복습까지, 오프라인 유지와 백업', async ({ page, 
   await expect(page.getByRole('button', { name: '저장하고 승인' })).toBeVisible()
   await page.getByRole('button', { name: '닫기', exact: true }).click()
   await context.setOffline(true)
-  await page.reload()
+  await expect(page.getByText('오프라인에서도 기존 카드를 복습할 수 있습니다.')).toBeVisible()
+  const offlinePage = await page.reload()
+  expect(offlinePage?.fromServiceWorker()).toBe(true)
   await expect(page.getByText('근거 확인?')).toBeVisible()
   await page.getByRole('link', { name: '복습', exact: true }).click()
   await expect(page.getByText(generated.question)).toBeVisible()
@@ -149,6 +151,114 @@ test('파일에서 복습까지, 오프라인 유지와 백업', async ({ page, 
   await expect(page.getByText('수정한 질문')).toBeVisible()
   expect(requests).toHaveLength(1)
   expect(errors).toEqual([])
+})
+
+test('Helium 503 이후 Hydrogen에서 생성한 카드를 한 번만 저장한다', async ({ page, context }) => {
+  const urls: string[] = []
+  await context.route('https://generativelanguage.googleapis.com/**', async (route) => {
+    urls.push(route.request().url())
+    if (urls.length === 1) await route.fulfill({ status: 503 })
+    else await route.fulfill({ json: response() })
+  })
+  await setup(page)
+  await upload(page)
+  await keyEntry(page)
+  await page.getByRole('button', { name: '문제 생성' }).click()
+  await expect(page.getByText('생성 완료 / 카드 1장')).toBeVisible()
+  expect(urls).toEqual([
+    'https://generativelanguage.googleapis.com/v1beta/models/gemini-helium:generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent',
+  ])
+  await page.reload()
+  await expect(page.getByText('생성 완료 / 카드 1장')).toBeVisible()
+})
+
+test('출제 실패 후 새로고침해도 완료한 파일과 구간은 다시 보내지 않는다', async ({
+  page,
+  context,
+}) => {
+  const first = '가'.repeat(11997)
+  const last = '백제를 세운 인물은 온조이다.'
+  const sent: string[] = []
+  await context.route('https://generativelanguage.googleapis.com/**', async (route) => {
+    const part = route.request().postDataJSON().contents[0].parts[0].text
+    sent.push(part)
+    if (sent.length === 3) {
+      await route.fulfill({
+        status: 503,
+        headers: { 'Retry-After': '121', 'Access-Control-Expose-Headers': 'Retry-After' },
+      })
+      return
+    }
+    await route.fulfill({
+      json: response([
+        { ...generated, question: part.slice(0, 5) + ' 질문', evidence: part.slice(0, 5) },
+      ]),
+    })
+  })
+  await setup(page)
+  await page.locator('input[accept*=".md"]').setInputFiles(
+    [generated.evidence, first + '\n' + last].map((text, index) => ({
+      name: index + '.md',
+      mimeType: 'text/markdown',
+      buffer: Buffer.from(text),
+    })),
+  )
+  await expect(page.getByText('생성 대상 2 / 2개')).toBeVisible()
+  await keyEntry(page)
+  await page.getByRole('button', { name: '문제 생성' }).click()
+  await expect(page.getByRole('alert')).toContainText('503')
+  await expect(page.getByText('생성 완료 / 카드 1장')).toBeVisible()
+  await expect(page.getByText(/2개 구간 중 1개 완료 .* 카드 0장/)).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('button', { name: '이어서 생성' })).toBeDisabled()
+  await keyEntry(page)
+  await page.setViewportSize({ width: 360, height: 800 })
+  await fits(page)
+  await page.getByRole('button', { name: '이어서 생성' }).click()
+  await expect(page.getByText('생성 완료 / 카드 2장')).toBeVisible()
+  await expect(page.getByRole('link', { name: '카드 3' })).toBeVisible()
+  expect(sent).toEqual([generated.evidence, first, last, last])
+})
+
+test('다른 탭의 출제는 보호하고 도중에 닫힌 탭의 작업은 즉시 이어서 생성한다', async ({
+  page,
+  context,
+}) => {
+  const last = '고려를 세운 인물은 왕건이다.'
+  const sent: string[] = []
+  await context.route('https://generativelanguage.googleapis.com/**', async (route) => {
+    sent.push(route.request().postDataJSON().contents[0].parts[0].text)
+    if (sent.length === 2) {
+      await route.fulfill({
+        status: 503,
+        headers: { 'Retry-After': '90', 'Access-Control-Expose-Headers': 'Retry-After' },
+      })
+    } else await route.fulfill({ json: response() })
+  })
+  await setup(page)
+  await page.locator('input[accept*=".md"]').setInputFiles({
+    name: '한국사.md',
+    mimeType: 'text/markdown',
+    buffer: Buffer.from('가'.repeat(11997) + '\n' + last),
+  })
+  await keyEntry(page)
+  const waiting = page.waitForResponse((response) => response.status() === 503)
+  await page.getByRole('button', { name: '문제 생성' }).click()
+  await waiting
+  const other = await context.newPage()
+  await setup(other)
+  await keyEntry(other)
+  await other.getByRole('button', { name: '문제 생성' }).click()
+  await expect(other.getByRole('alert')).toContainText('다른 탭')
+  expect(sent).toHaveLength(2)
+  await page.close()
+  await other.reload()
+  await expect(other.getByText(/2개 구간 중 1개 완료/)).toBeVisible()
+  await keyEntry(other)
+  await other.getByRole('button', { name: '이어서 생성' }).click()
+  await expect(other.getByText('생성 완료 / 카드 1장')).toBeVisible()
+  expect(sent.slice(1)).toEqual([last, last])
 })
 
 test('두 탭에서 같은 카드를 평가해도 한 번만 저장', async ({ page, context }) => {

@@ -1,6 +1,6 @@
 # Recall
 
-개인용 한국사 복습 앱입니다. Obsidian 강의 필기를 읽고 Gemini Helium으로 복습 카드를 생성합니다. 학습 기록은 현재 브라우저의 IndexedDB에 저장합니다. 계정, 별도 서버, 기기 간 자동 동기화는 없습니다.
+개인용 한국사 복습 앱입니다. Obsidian 강의 필기를 읽고 Gemini로 복습 카드를 생성합니다. 학습 기록은 현재 브라우저의 IndexedDB에 저장합니다. 계정, 별도 서버, 기기 간 자동 동기화는 없습니다.
 
 ## 설치와 실행
 
@@ -32,7 +32,13 @@ pnpm dev
 
 ### Gemini와 비용
 
-[Gemini Helium](https://aistudio.google.com/docs/models/gemini-helium)만 사용합니다. [generateContent](https://aistudio.google.com/api-reference/generate-content) 요청은 브라우저에서 Google로 직접 전송합니다. 인증은 `x-goog-api-key` 헤더에 담습니다. 긴 파일은 12,000 UTF-16 코드 단위 이내로 나누고 출력은 요청당 8,192토큰으로 제한합니다. 모든 부분이 검증된 뒤 해당 파일의 카드를 한 번에 저장합니다. 429, 5xx, 일시적 연결 오류는 최대 세 번 재시도합니다.
+기본 모델은 [Gemini Helium](https://aistudio.google.com/docs/models/gemini-helium)입니다. Helium이 HTTP 503을 반환하면 해당 요청의 남은 재시도에 [Gemini Hydrogen](https://aistudio.google.com/docs/models/gemini-4-hydrogen)을 사용합니다. 다음 필기나 다음 분할 구간은 다시 Helium으로 시작합니다. 두 모델은 [src/config/ai.ts](src/config/ai.ts)의 `PRIMARY_MODEL`, `FALLBACK_MODEL` 상수로 지정합니다.
+
+[generateContent](https://aistudio.google.com/api-reference/generate-content) 요청은 브라우저에서 Google로 직접 전송합니다. 인증은 `x-goog-api-key` 헤더에 담습니다. 긴 파일은 12,000 UTF-16 코드 단위 이내로 나누고 출력은 요청당 8,192토큰으로 제한합니다. 모든 부분이 검증된 뒤 해당 파일의 카드를 한 번에 저장합니다. 429, 5xx, 일시적 연결 오류에 대한 재시도는 모델 전환을 포함해 구간당 최대 세 번입니다. 서버가 요청한 대기 시간이 2분을 넘으면 자동 재시도를 중단합니다.
+
+출제가 실패하거나 직접 중단한 경우 **보관함 → 필기 → 이어서 생성**을 누르세요. 완료된 필기는 건너뛰고, 긴 필기는 검증을 마친 구간 다음부터 전송합니다. 구간별 임시 결과는 현재 브라우저에만 저장되며 JSON 백업에는 포함되지 않습니다. 본문이 바뀌거나 저장된 구간이 없으면 해당 필기의 첫 구간부터 시작합니다.
+
+새로고침하거나 탭을 다시 열었다면 키를 다시 입력하세요. Web Locks를 지원하는 브라우저에서는 출제 중이던 탭이 닫히면 바로 이어서 생성할 수 있습니다. 지원하지 않는 브라우저에서는 중복 전송을 막기 위해 마지막 작업 확인 시점부터 최대 5분간 기다려야 할 수 있습니다.
 
 무료 서비스의 입력과 출력은 제품 개선 및 사람의 검토에 사용될 수 있습니다. 민감한 정보는 보내지 마세요. 계정 및 지역에 따른 예외는 [이용약관](https://aistudio.google.com/docs/terms)을 확인하세요. 2026-12-29 [표준 유료 요금표](https://aistudio.google.com/docs/pricing) 기준 100만 토큰당 입력 $1.50, 추론 포함 출력 $7.50으로 계산합니다. 홈 통계는 API가 반환한 사용량을 바탕으로 한 추정치입니다. 무료 할당량, 실제 청구액, 적용 요율은 계정과 시점에 따라 달라집니다.
 
@@ -89,7 +95,7 @@ pnpm preview
 
 - Vitest와 Vue Test Utils에서 전처리, 구조화 응답과 잘못된 응답, 재시도, 사용량, 중복 제거, FSRS 고정 입력, 평가 취소, 트랜잭션, 백업 무결성, 일정 및 정답 공개를 확인합니다.
 - Chrome에서 네 화면, 뒤로/앞으로 이동, 새로고침, 다크 모드, 360/412/768/1440px, 필기 가져오기, 오프라인 복습, 편집과 보관, 여러 탭의 충돌 방지, 백업 복원과 ICS 다운로드를 검사합니다. 폴더 선택과 권한 거부는 테스트용으로 대체하며 읽기와 이름 변경 처리는 격리된 브라우저 내부 파일 시스템에서 확인합니다.
-- 실제 API 키를 사용하지 않았습니다. Gemini 요청과 응답은 모의 데이터로 검사했습니다. 실제 계정 인증, CORS, 생성 품질과 비용은 확인하지 않았습니다. 프록시나 대체 모델은 없습니다.
+- 실제 API 키를 사용하지 않았습니다. Gemini 요청과 응답, 503 발생 시 모델 전환은 모의 데이터로 검사했습니다. 실제 계정 인증, CORS, 생성 품질과 비용은 확인하지 않았습니다.
 - 실제 Obsidian 폴더 권한 유지, 모바일 기기에서의 PWA 설치, 운영체제 알림 표시와 클릭, 외부 캘린더 가져오기, 스크린리더 및 실서비스 버전 교체는 실기기 검증이 남아 있습니다. 테스트 데이터는 `tests/fixtures` 아래에만 있으며 배포에 포함하지 않습니다.
 
 화면 설계 기준은 [DESIGN.md](DESIGN.md), 상세 요구사항은 [RECALL_SPEC_FINAL.md](RECALL_SPEC_FINAL.md)에 있습니다. 사용한 서체와 런타임 패키지의 라이선스는 [public/licenses](public/licenses)에 있습니다.

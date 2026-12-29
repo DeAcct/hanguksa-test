@@ -1,5 +1,11 @@
 import { z } from 'zod'
-import { CARD_RESPONSE_SCHEMA, endpoint, SYSTEM_PROMPT } from '../config/ai'
+import {
+  CARD_RESPONSE_SCHEMA,
+  endpoint,
+  FALLBACK_MODEL,
+  PRIMARY_MODEL,
+  SYSTEM_PROMPT,
+} from '../config/ai'
 import { generatedSchema, UserError, type Job } from '../types/domain'
 import { fingerprint } from './markdown'
 
@@ -113,13 +119,14 @@ export async function generatePart(source: string, key: string, signal: AbortSig
       maxOutputTokens: 8192,
     },
   })
+  let url = endpoint(PRIMARY_MODEL)
   for (let retry = 0; ; retry++) {
     signal.throwIfAborted()
     if (!navigator.onLine) throw new UserError('오프라인입니다. 연결 후 다시 생성하세요.')
     job.attempts++
     let res: Response | undefined
     try {
-      res = await fetch(endpoint, {
+      res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         signal,
@@ -139,7 +146,11 @@ export async function generatePart(source: string, key: string, signal: AbortSig
           ? Number(header) * 1000
           : Date.parse(header) - Date.now()
         : 0
-      if (retry === 3 || delay > 120000)
+      if (retry === 3 || delay > 120000) {
+        if (res?.status === 503)
+          throw new UserError(
+            `Gemini 서비스를 일시적으로 사용할 수 없습니다(HTTP 503). 총 ${retry + 1}회 시도했습니다. 잠시 후 다시 생성하세요.`,
+          )
         throw new UserError(
           quota
             ? '요청 한도를 초과했습니다. 할당량을 확인하고 나중에 다시 시도하세요.'
@@ -147,6 +158,8 @@ export async function generatePart(source: string, key: string, signal: AbortSig
               ? 'Google 서버 오류입니다. 잠시 후 다시 시도하세요.'
               : networkError,
         )
+      }
+      if (res?.status === 503) url = endpoint(FALLBACK_MODEL)
       await wait(Math.max(1000 * 2 ** retry, delay || 0), signal)
       continue
     }
