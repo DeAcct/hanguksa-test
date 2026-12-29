@@ -9,6 +9,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "repo:create:public": "gh repo create DeAcct/hanguksa-test --public",
     "dev": "vite",
     "typecheck": "vue-tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json && vue-tsc --noEmit -p tsconfig.tests.json",
     "test": "vitest run tests/unit tests/components",

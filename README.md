@@ -58,6 +58,12 @@ pnpm dev
 
 ## 검사와 정적 배포
 
+### GitHub 공개 저장소 만들기
+
+GitHub CLI에 DeAcct 계정으로 로그인한 뒤 `pnpm repo:create:public`을 실행하면 빈 공개 저장소가 생성됩니다. `git remote -v`에 origin이 없다면 `git remote add origin https://github.com/DeAcct/hanguksa-test.git`으로 연결하세요. 공개할 커밋과 원격 주소를 확인한 뒤 `git push -u origin main`으로 올리세요.
+
+### 정적 파일 준비
+
 ```powershell
 pnpm typecheck
 pnpm test
