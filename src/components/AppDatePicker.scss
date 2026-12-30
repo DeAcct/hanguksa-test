@@ -1,0 +1,71 @@
+@media (hover: hover) {
+  .date-field:hover input {
+    border-color: var(--slate-9);
+  }
+}
+.date-field:has(dialog[open]) input {
+  border-color: var(--action);
+}
+
+.date-field {
+  position: relative;
+}
+input {
+  width: 100%;
+  padding-inline: 10px var(--control-height);
+}
+input::-webkit-calendar-picker-indicator {
+  display: none;
+}
+.trigger {
+  position: absolute;
+  inset: 0 1px auto auto;
+  background-clip: padding-box;
+}
+.trigger:focus-visible {
+  outline-offset: -4px;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--border);
+  margin-top: 6px;
+  padding-top: 4px;
+}
+.actions button:last-child:enabled {
+  color: var(--accent);
+}
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+}
+.days span {
+  font-size: 0.875rem;
+  color: var(--muted);
+  line-height: 32px;
+}
+.days button {
+  padding: 0;
+  color: var(--ink);
+}
+.calendar-panel .ghost:disabled {
+  background: transparent;
+  color: var(--slate-9);
+}
+.days button[aria-current] {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.days button.primary {
+  background: var(--action);
+  color: white;
+}
+.days button:focus-visible {
+  outline-offset: -3px;
+  outline-width: 2px;
+}
+.days button.primary:focus-visible {
+  outline-color: white;
+}

@@ -21,10 +21,10 @@ const format = z.strictObject({
   cards: z.array(cardSchema),
   reviews: z.array(reviewSchema),
   generationJobs: z.array(jobSchema),
-  // Accept backups from versions with the retired folder sync preference.
+  // Accept backups from versions with retired preferences.
   settings: settingsSchema
-    .extend({ autoSyncEnabled: z.boolean().optional() })
-    .transform(({ autoSyncEnabled: _, ...settings }) => settings),
+    .extend({ autoSyncEnabled: z.boolean().optional(), timeZone: z.string().max(100).optional() })
+    .transform(({ autoSyncEnabled: _, timeZone: _zone, ...settings }) => settings),
 })
 export type Backup = z.infer<typeof format>
 export function exportData(data: Data): Backup {

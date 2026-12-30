@@ -2,8 +2,14 @@
 import { ref } from 'vue'
 import { RotateCw } from '@lucide/vue'
 import type { Card } from '../types/domain'
-defineProps<{ card: Card; revealed: boolean }>()
+defineProps<{ card: Card; revealed: boolean; typed?: boolean; busy?: boolean }>()
 const emit = defineEmits<{ reveal: [] }>()
+const answer = ref('')
+const normalize = (value: string) => value.normalize().replace(/\s/g, '').toLowerCase()
+function skip() {
+  answer.value = ''
+  emit('reveal')
+}
 const drag = ref(0)
 let origin: { id: number; x: number; y: number } | undefined
 let skipClick = false
@@ -32,8 +38,31 @@ function up(e: PointerEvent) {
 }
 </script>
 <template>
+  <form
+    v-if="typed && !revealed"
+    class="solution recall-form"
+    @submit.prevent="answer.trim() && emit('reveal')"
+  >
+    <h2 id="question">{{ card.question }}</h2>
+    <label
+      >내 답
+      <input
+        v-model="answer"
+        aria-describedby="question"
+        autocomplete="off"
+        autocorrect="off"
+        :spellcheck="false"
+        maxlength="2000"
+        placeholder="기억나는 답을 입력하세요"
+      />
+    </label>
+    <div class="between">
+      <button type="button" class="ghost" :disabled="busy" @click="skip">모르겠어요</button>
+      <button class="primary" :disabled="busy || !answer.trim()">정답 확인</button>
+    </div>
+  </form>
   <button
-    v-if="!revealed"
+    v-else-if="!revealed"
     class="flash"
     type="button"
     :style="{ transform: 'perspective(800px) rotateY(' + drag + 'deg)' }"
@@ -48,6 +77,16 @@ function up(e: PointerEvent) {
   </button>
   <article v-else class="solution" aria-live="polite">
     <p>{{ card.question }}</p>
+    <template v-if="typed">
+      <h3>내 답</h3>
+      <p>{{ answer.trim() || '모르겠어요' }}</p>
+      <small v-if="answer.trim()">{{
+        normalize(answer) === normalize(card.answer)
+          ? '정답과 일치해요.'
+          : '표현이 다르면 의미를 비교해 평가하세요.'
+      }}</small>
+      <h3>정답</h3>
+    </template>
     <h2>{{ card.answer }}</h2>
     <h3>해설</h3>
     <p>{{ card.explanation }}</p>
@@ -58,3 +97,5 @@ function up(e: PointerEvent) {
     revealed ? '정답은 ' + card.answer + '. ' + card.explanation : ''
   }}</span>
 </template>
+
+<style lang="scss" scoped src="./FlashCard.scss"></style>

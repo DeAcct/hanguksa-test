@@ -1,0 +1,109 @@
+@use '../styles/motion';
+
+body:has(.app-select:open)::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-select::picker-icon {
+    transition: none !important;
+  }
+  .app-select::picker(select) {
+    animation: none;
+  }
+}
+
+@media (hover: hover) {
+  .app-select:hover {
+    border-color: var(--slate-9);
+  }
+}
+.app-select:open {
+  border-color: var(--action);
+}
+
+.app-select,
+.app-select::picker(select) {
+  appearance: base-select;
+}
+.app-select {
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+@supports (appearance: base-select) {
+  .app-select {
+    padding-block: 0;
+  }
+}
+.app-select > button {
+  all: unset;
+  display: flex;
+  align-items: center;
+  min-height: var(--control-height);
+  margin-block: -1px;
+  min-width: 0;
+}
+.app-select selectedcontent {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.app-select::picker-icon {
+  content: '';
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin: -4px 4px 0 auto;
+  border: solid var(--muted);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  @include motion.transition(transform, border-color);
+}
+.app-select:open::picker-icon {
+  transform: translateY(4px) rotate(225deg);
+  border-color: var(--accent);
+}
+.app-select::picker(select) {
+  scroll-padding-top: 72px;
+}
+.app-select option {
+  @include motion.transition(background-color, color);
+  min-height: var(--control-height);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: 7px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .app-select option:hover {
+    background: var(--slate-3);
+  }
+}
+.app-select option:focus-visible {
+  background: var(--slate-3);
+  outline-offset: -3px;
+}
+.app-select option:checked {
+  background: var(--wash);
+  color: var(--accent);
+  font-weight: 570;
+}
+.app-select option::checkmark {
+  content: '';
+  order: 1;
+  margin-left: auto;
+  width: 7px;
+  height: 13px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+}

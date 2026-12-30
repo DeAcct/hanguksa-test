@@ -1,0 +1,47 @@
+@import '@radix-ui/colors/slate.css';
+@import '@radix-ui/colors/indigo.css';
+@import '@radix-ui/colors/green.css';
+@import '@radix-ui/colors/amber.css';
+@import '@radix-ui/colors/red.css';
+@import '@radix-ui/colors/slate-dark.css';
+@import '@radix-ui/colors/indigo-dark.css';
+@import '@radix-ui/colors/green-dark.css';
+@import '@radix-ui/colors/amber-dark.css';
+@import '@radix-ui/colors/red-dark.css';
+
+:root {
+  --control-height: 48px;
+  --chip-height: 36px;
+  --paper: #fff;
+  --surface: var(--slate-2);
+  --ink: var(--slate-12);
+  --muted: var(--slate-11);
+  --border: var(--slate-5);
+  --accent: var(--indigo-11);
+  --wash: var(--indigo-3);
+  --action: var(--indigo-9);
+  --hover: var(--indigo-10);
+  --sun: var(--paper);
+  --tile: var(--indigo-12);
+  color-scheme: light;
+  font:
+    400 100%/1.55 Figtree,
+    Pretendard,
+    system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: var(--paper);
+  accent-color: var(--action);
+  caret-color: var(--action);
+  scrollbar-color: var(--slate-8) var(--paper);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  -webkit-font-smoothing: antialiased;
+}
+:root.dark {
+  color-scheme: dark;
+  --paper: var(--slate-1);
+  --sun: var(--indigo-7);
+  --tile: var(--indigo-1);
+}

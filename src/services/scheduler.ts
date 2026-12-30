@@ -49,19 +49,19 @@ function spread(cards: Card[]) {
   return ordered
 }
 export function studyPlan(cards: Card[], reviews: Review[], s: Settings, now: number) {
-  const today = day(now, s.timeZone)
+  const today = day(now)
   const done = reviews.filter(
-    (r) => !r.revertedAt && r.mode === 'review' && day(r.reviewedAt, s.timeZone) === today,
+    (r) => !r.revertedAt && r.mode === 'review' && day(r.reviewedAt) === today,
   )
   const introduced = done.filter((r) => !r.before.reps).length
   const pool = cards.filter(active).sort((a, b) => a.dueAt - b.dueAt)
   const fresh = pool.filter((c) => !c.fsrs.reps)
   const scheduled = pool.filter((c) => c.fsrs.reps)
   const due = scheduled.filter((c) => c.dueAt <= now)
-  const late = (c: Card) => day(c.dueAt, s.timeZone) < today
+  const late = (c: Card) => day(c.dueAt) < today
   const learning = due.filter((c) => c.fsrs.state !== State.Review)
   const mature = due.filter((c) => c.fsrs.state === State.Review)
-  const later = scheduled.filter((c) => c.dueAt > now && day(c.dueAt, s.timeZone) === today)
+  const later = scheduled.filter((c) => c.dueAt > now && day(c.dueAt) === today)
   const queue = [
     ...[
       ...spread(learning),
@@ -80,16 +80,31 @@ export function studyPlan(cards: Card[], reviews: Review[], s: Settings, now: nu
     next: scheduled.find((c) => c.dueAt > now)?.dueAt,
   }
 }
-export function practice(cards: Card[], reviews: Review[], now: number) {
+export function practiceQueues(cards: Card[], reviews: Review[], queue: Card[], now: number) {
   const wrong = new Map<string, number>()
-  for (const r of reviews)
-    if (!r.revertedAt && r.rating === 1) wrong.set(r.cardId, (wrong.get(r.cardId) ?? 0) + 1)
+  const latest = new Map<string, Review>()
+  for (const r of reviews) {
+    if (r.revertedAt) continue
+    if (r.rating === 1) wrong.set(r.cardId, (wrong.get(r.cardId) ?? 0) + 1)
+    if (r.reviewedAt > (latest.get(r.cardId)?.reviewedAt ?? -1)) latest.set(r.cardId, r)
+  }
   const risk = (c: Card) => recall(c, now) - Math.min(wrong.get(c.id) ?? 0, 5) * 0.15
-  return cards
+  const focus = cards
     .filter(active)
     .map((c) => ({ c, risk: risk(c) }))
     .sort((a, b) => a.risk - b.risk)
     .map((x) => x.c)
+  const cutoff = now - 24 * 60 * 60 * 1000
+  return {
+    general: queue,
+    focus,
+    weak: focus.filter((c) => (wrong.get(c.id) ?? 0) >= 2 || latest.get(c.id)?.rating === 1),
+    delayed: queue.filter(
+      (c) =>
+        c.fsrs.last_review !== undefined &&
+        Math.max(c.fsrs.last_review, latest.get(c.id)?.reviewedAt ?? 0) <= cutoff,
+    ),
+  }
 }
 export function rateCard(
   card: Card,
@@ -103,10 +118,7 @@ export function rateCard(
     requireCurrent(current && current.updatedAt === card.updatedAt && active(current))
     if (mode === 'review') {
       const s = await prefs(tx)
-      requireCurrent(
-        s.desiredRetention === choice.retention &&
-          day(choice.now, s.timeZone) === day(Date.now(), s.timeZone),
-      )
+      requireCurrent(s.desiredRetention === choice.retention && day(choice.now) === day(Date.now()))
       const plan = studyPlan(
         await cards.getAll(),
         await tx.objectStore('reviews').getAll(),

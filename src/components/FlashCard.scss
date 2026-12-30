@@ -1,0 +1,78 @@
+@use '../styles/motion';
+
+.solution p,
+.solution h2,
+.flash strong {
+  white-space: pre-wrap;
+}
+
+.flash,
+.solution {
+  min-height: clamp(280px, 45dvh, 460px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  position: relative;
+  width: 100%;
+  padding: clamp(20px, 4vw, 48px);
+  border: 1px solid var(--indigo-6);
+  background: var(--indigo-2);
+  border-radius: 16px;
+}
+.flash {
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  gap: 32px;
+  transition:
+    background-color motion.$state motion.$ease,
+    transform motion.$drag motion.$ease;
+}
+@media (hover: hover) {
+  .flash:enabled:hover {
+    background: var(--wash);
+  }
+}
+.flash strong,
+.solution h2 {
+  font-size: clamp(1.375rem, 1rem + 1vw, 2rem);
+  line-height: 1.5;
+}
+
+.flash span {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.flash span,
+.solution h2 {
+  color: var(--accent);
+}
+.solution {
+  animation: turn motion.$turn motion.$ease;
+}
+.solution h2,
+.solution h3 {
+  margin: 16px 0 8px;
+}
+
+@keyframes turn {
+  from {
+    transform: perspective(850px) rotateY(-90deg);
+    opacity: 0.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flash {
+    transform: none !important;
+  }
+}
+
+.recall-form {
+  gap: 20px;
+  animation: none;
+}
+.recall-form h2 {
+  margin: 0;
+  color: inherit;
+}

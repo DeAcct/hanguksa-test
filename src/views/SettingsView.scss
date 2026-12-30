@@ -1,0 +1,86 @@
+.settings {
+  container-type: inline-size;
+}
+.setting {
+  border-top: 1px solid var(--border);
+  padding: 28px 0;
+  display: grid;
+  gap: 20px;
+  scroll-margin: 20px;
+}
+.setting > *,
+.setting-row > * {
+  min-width: 0;
+}
+.setting-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 24px;
+  font-size: 1rem;
+  font-weight: 550;
+}
+.setting-row small {
+  display: block;
+  margin-top: 4px;
+  max-width: 60ch;
+  font-weight: 400;
+}
+.setting-row .row {
+  justify-content: flex-end;
+  gap: 8px;
+}
+.setting-row input {
+  font-weight: 400;
+}
+.setting-row .row .date-field {
+  width: 11rem;
+}
+.setting-row > :is(input, .date-field, .time-field) {
+  width: 14rem;
+}
+.setting-row > label {
+  display: block;
+  font-size: inherit;
+}
+.setting > button {
+  justify-self: end;
+}
+.key-controls input {
+  width: 13rem;
+}
+.setting p:not(.warning) {
+  color: var(--muted);
+}
+.setting .between a {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  min-height: var(--control-height);
+}
+@container (max-width: 40rem) {
+  .setting-row:has(> .row) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    justify-items: start;
+  }
+  .setting-row .row {
+    justify-content: flex-start;
+    width: 100%;
+  }
+  .setting-row > :is(input, .date-field, .time-field) {
+    width: min(12rem, 50cqi);
+  }
+  .setting-row {
+    gap: 12px;
+  }
+  .setting > button {
+    width: 100%;
+  }
+  .setting-row .row :is(input, .date-field) {
+    flex: 1 1 9rem;
+  }
+  .setting-row .key-controls:has(button + button) input {
+    flex-basis: 100%;
+  }
+}

@@ -56,7 +56,7 @@ async function save(archive = false) {
         <details>
           <summary>평가 이력 {{ history.length }}건</summary>
           <p v-for="r in history" :key="r.id">
-            {{ localTime(r.reviewedAt, app.settings.timeZone) }}
+            {{ localTime(r.reviewedAt) }}
             {{ r.mode === 'practice' ? '연습' : '' }} {{ ratings[r.rating - 1] }}
             {{ r.revertedAt ? '취소됨' : '' }}
           </p>
@@ -76,3 +76,5 @@ async function save(archive = false) {
     </div>
   </form>
 </template>
+
+<style lang="scss" scoped src="./CardEditor.scss"></style>

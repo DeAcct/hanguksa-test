@@ -1,0 +1,53 @@
+@use '../styles/motion';
+
+.switch-row {
+  cursor: pointer;
+}
+.switch-row:has(:disabled) {
+  cursor: not-allowed;
+}
+.switch-row button {
+  @include motion.transition(opacity, transform);
+  position: relative;
+  width: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.switch-row button::before,
+.switch-row button::after {
+  content: '';
+  position: absolute;
+  border-radius: 99px;
+}
+.switch-row button::before {
+  inset: auto 0;
+  height: 26px;
+  background: var(--slate-9);
+  @include motion.transition(background-color);
+}
+.switch-row button::after {
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  background: white;
+  @include motion.transition(transform);
+}
+.switch-row [aria-checked='true']::before {
+  background: var(--action);
+}
+.switch-row [aria-checked='true']::after {
+  transform: translateX(18px);
+}
+.switch-row button:disabled {
+  opacity: 0.5;
+}
+@media (forced-colors: active) {
+  .switch-row button::before {
+    outline: 1px solid ButtonText;
+  }
+  .switch-row button::after {
+    background: ButtonText;
+    forced-color-adjust: none;
+  }
+}

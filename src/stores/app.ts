@@ -48,6 +48,7 @@ export const useApp = defineStore('app', () => {
     online = ref(navigator.onLine),
     now = ref(Date.now()),
     busy = ref(false)
+  const messageAction = ref<{ label: string; to: string }>()
   const message = ref(''),
     error = ref(false),
     syncError = ref(''),
@@ -55,7 +56,7 @@ export const useApp = defineStore('app', () => {
   const credentials = useCredentials()
   const progress = ref(''),
     generating = computed(() => !!progress.value)
-  const today = computed(() => day(now.value, settings.value.timeZone))
+  const today = computed(() => day(now.value))
   const days = computed(() => countdown(settings.value.examDate, today.value))
   const plan = computed(() =>
     studyPlan(data.value.cards, data.value.reviews, settings.value, now.value),
@@ -74,8 +75,9 @@ export const useApp = defineStore('app', () => {
   let timer = 0,
     version = 0
   let controller: AbortController | undefined
-  function tell(text: string, isError = false) {
+  function tell(text: string, isError = false, action?: { label: string; to: string }) {
     clearTimeout(timer)
+    messageAction.value = action
     message.value = text
     error.value = isError
     if (!isError) timer = window.setTimeout(() => (message.value = ''), 4500)
@@ -113,24 +115,22 @@ export const useApp = defineStore('app', () => {
     }
   }
   async function update(patch: Partial<Settings>) {
-    return perform(
-      () =>
-        write(async (tx) => {
-          const latest = await prefs(tx)
-          for (const k of Object.keys(patch) as (keyof Settings)[])
-            requireCurrent(settings.value[k] === latest[k])
-          const parsed = settingsSchema.safeParse(
-            Object.fromEntries(
-              Object.keys(settingsSchema.shape).map((key) => [
-                key,
-                patch[key as keyof Settings] ?? latest[key as keyof Settings],
-              ]),
-            ),
-          )
-          requireCurrent(parsed.success, '학습량과 날짜, 시간대 설정을 확인하세요.')
-          await tx.objectStore('settings').put({ ...latest, ...parsed.data })
-        }),
-      '설정을 저장했습니다.',
+    return perform(() =>
+      write(async (tx) => {
+        const latest = await prefs(tx)
+        for (const k of Object.keys(patch) as (keyof Settings)[])
+          requireCurrent(settings.value[k] === latest[k])
+        const parsed = settingsSchema.safeParse(
+          Object.fromEntries(
+            Object.keys(settingsSchema.shape).map((key) => [
+              key,
+              patch[key as keyof Settings] ?? latest[key as keyof Settings],
+            ]),
+          ),
+        )
+        requireCurrent(parsed.success, '학습량과 날짜 설정을 확인하세요.')
+        await tx.objectStore('settings').put({ ...latest, ...parsed.data })
+      }),
     )
   }
   async function importFiles(files: File[]) {
@@ -142,9 +142,17 @@ export const useApp = defineStore('app', () => {
       tell(changed ? changed + '개 필기를 반영했습니다.' : '변경된 필기가 없습니다.')
     })
   }
+  function requireApiKey() {
+    if (credentials.present) return true
+    tell('카드 생성에 Gemini API 키가 필요해요.', true, {
+      label: '설정으로',
+      to: '/settings?section=ai',
+    })
+    return false
+  }
   async function run(notes: Note[], force = false, auto = false) {
     if (controller || !notes.length) return
-    if (!credentials.present) return tell('설정에서 Gemini API 키를 입력하세요.', true)
+    if (!requireApiKey()) return
     if (!online.value) return tell('오프라인입니다. 연결 후 생성하세요.', true)
     controller = new AbortController()
     let count = 0,
@@ -333,6 +341,7 @@ export const useApp = defineStore('app', () => {
     now,
     busy,
     message,
+    messageAction,
     error,
     syncError,
     syncing,
@@ -354,6 +363,7 @@ export const useApp = defineStore('app', () => {
     perform,
     update,
     importFiles,
+    requireApiKey,
     run,
     cancel,
     sync,

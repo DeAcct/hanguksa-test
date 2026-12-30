@@ -51,11 +51,11 @@ self.addEventListener('notificationclick', (event) => {
   event.notification.close()
   event.waitUntil(
     (async () => {
-      const url = scope + '#/review'
+      const url = scope + '#/study-room'
       const clients = await self.clients.matchAll({ type: 'window' })
       const client = clients.find((c) => c.url.startsWith(scope))
       if (client) {
-        client.postMessage('review')
+        client.postMessage('study-room')
         return client.focus()
       }
       return self.clients.openWindow(url)

@@ -1,0 +1,102 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { Trophy, Flame, CalendarCheck, Layers, BookOpenCheck } from '@lucide/vue'
+import { useApp } from '../stores/app'
+import AppCalendarMonth from '../components/AppCalendarMonth.vue'
+import { monthDates, monthStart } from '../services/time'
+const app = useApp()
+const stats = computed(() => app.stats)
+const metrics = computed(() => [
+  { icon: CalendarCheck, label: '학습한 날', value: stats.value.studyDays, unit: '일' },
+  { icon: Layers, label: '학습한 카드', value: stats.value.uniqueCards, unit: '장' },
+  { icon: BookOpenCheck, label: '누적 복습', value: stats.value.total, unit: '회' },
+  { icon: Flame, label: '자유 연습', value: stats.value.practice, unit: '회' },
+])
+const selected = ref('')
+const start = computed(() => selected.value || monthStart(app.today))
+const month = computed(() =>
+  monthDates(start.value).map((date) => ({
+    date,
+    count: stats.value.activity.get(date) ?? 0,
+  })),
+)
+</script>
+<template>
+  <header class="page-head">
+    <h1>학습 성과</h1>
+  </header>
+  <section class="record row">
+    <Trophy aria-hidden="true" />
+    <div>
+      <h2 v-if="stats.current">{{ stats.current }}일 연속 학습 중</h2>
+      <h2 v-else-if="stats.studyDays">지금까지 {{ stats.studyDays }}일 학습했어요</h2>
+      <h2 v-else>첫 학습을 시작해 보세요</h2>
+      <div v-if="stats.studyDays" class="record-details">
+        <p>최장 {{ stats.longest }}일 연속</p>
+        <p>첫 학습 {{ stats.first?.replaceAll('-', '. ') }}</p>
+      </div>
+      <p v-else>공부한 성과를 볼 수 있어요</p>
+    </div>
+    <RouterLink
+      v-if="!stats.studyDays"
+      class="button primary"
+      :to="app.data.cards.length ? '/study-room' : '/'"
+      >{{ app.data.cards.length ? '공부방으로 가기' : '홈으로 가기' }}</RouterLink
+    >
+  </section>
+  <div class="metrics">
+    <div v-for="item in metrics" :key="item.label">
+      <span><component :is="item.icon" />{{ item.label }}</span
+      ><strong
+        >{{ item.value.toLocaleString('ko-KR') }}<small>{{ item.unit }}</small></strong
+      >
+    </div>
+  </div>
+  <div class="columns">
+    <section>
+      <AppCalendarMonth :start="start" @change="selected = $event">
+        <div class="calendar">
+          <span v-for="w in '일월화수목금토'" :key="w">{{ w }}</span>
+          <time
+            v-for="(d, i) in month"
+            :key="d.date"
+            :datetime="d.date"
+            :style="{ gridColumnStart: i === 0 ? new Date(start).getUTCDay() + 1 : undefined }"
+            :class="{ active: d.count, today: d.date === app.today }"
+          >
+            {{ i + 1 }}<span class="sr">일</span><b v-if="d.count">{{ d.count }}회</b>
+          </time>
+        </div>
+      </AppCalendarMonth>
+    </section>
+    <div>
+      <section v-if="stats.byCategory.size">
+        <h2>분류별 학습 진도</h2>
+        <p class="muted">학습한 카드 / 학습 가능한 카드</p>
+        <div class="category" v-for="[name, group] in stats.byCategory" :key="name">
+          <div class="between">
+            <strong>{{ name }}</strong><span>{{ group.learned }} / {{ group.count }}장</span>
+          </div>
+          <progress :aria-label="name" :value="group.learned" :max="group.count" />
+        </div>
+      </section>
+      <section class="review">
+        <h2>복습 기록</h2>
+        <div class="between">
+          <span>추정 기억 유지율</span><strong>{{ stats.retention }}</strong>
+        </div>
+        <div class="between">
+          <span>평균 응답 시간</span><strong>{{ stats.average }}</strong>
+        </div>
+        <div class="between">
+          <span>‘다시’ 선택 비율</span><strong>{{ stats.accuracy }}</strong>
+        </div>
+        <details v-if="stats.repeated.length">
+          <summary>‘다시’를 두 번 이상 선택한 카드 {{ stats.repeated.length }}장</summary>
+          <p v-for="c in stats.repeated" :key="c.id">{{ c.question }}</p>
+        </details>
+      </section>
+    </div>
+  </div>
+</template>
+<style lang="scss" scoped src="./AchievementsView.scss"></style>

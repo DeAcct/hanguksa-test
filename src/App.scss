@@ -1,0 +1,46 @@
+@use 'app/navigation';
+@use 'app/toast';
+
+#app {
+  --gutter: clamp(16px, 4.5vw, 64px);
+}
+main {
+  max-width: calc(1056px + 2 * var(--gutter));
+  margin-inline: auto;
+  padding: 12px var(--gutter) calc(108px + env(safe-area-inset-bottom));
+  min-width: 0;
+}
+
+main:focus {
+  outline: none;
+}
+
+main > .hint,
+main > p {
+  margin: 12px 0 20px;
+}
+
+@media (min-width: 820px) {
+  #app {
+    --rail: clamp(196px, 17vw, 264px);
+    padding-left: var(--rail);
+  }
+  main {
+    padding-block: 48px 80px;
+  }
+}
+
+main:has(.import-action) {
+  padding-bottom: calc(158px + env(safe-area-inset-bottom));
+
+  + .toast {
+    bottom: calc(146px + env(safe-area-inset-bottom));
+  }
+
+  @media (min-width: 820px) {
+    padding-bottom: 104px;
+    + .toast {
+      bottom: 92px;
+    }
+  }
+}

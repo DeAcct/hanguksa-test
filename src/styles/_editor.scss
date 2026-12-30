@@ -1,0 +1,28 @@
+.editor {
+  background: var(--surface);
+  padding: 16px;
+  border-radius: 12px;
+  margin: 8px 0 20px;
+}
+.editor label {
+  margin-bottom: 16px;
+}
+.editor .row {
+  margin-top: 12px;
+}
+
+.original {
+  white-space: pre-wrap;
+  background: var(--paper);
+  border-radius: 8px;
+  max-height: 300px;
+  overflow: auto;
+  padding: 16px;
+  margin: 8px 0 16px;
+}
+
+@media (min-width: 550px) {
+  .editor {
+    padding: 24px;
+  }
+}

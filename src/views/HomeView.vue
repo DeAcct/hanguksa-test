@@ -10,23 +10,22 @@ import {
   Layers,
   Clock3,
   ChevronRight,
-  BookOpenCheck,
   FolderSync,
   FileText,
-  ChevronDown,
 } from '@lucide/vue'
 import { useApp } from '../stores/app'
-import { dDay, localTime } from '../services/time'
+import { useStudyStatus } from '../composables/useStudySession'
+import { dDay } from '../services/time'
 import Landscape from '../components/Landscape.vue'
 import ImportControls from '../components/ImportControls.vue'
 const app = useApp()
+const status = useStudyStatus()
 const week = computed(() => app.stats.week)
 const weekTotal = computed(() => week.value.reduce((sum, d) => sum + d.count, 0))
 const max = computed(() => Math.max(1, ...week.value.map((d) => d.count)))
 const date = computed(() =>
   new Date(app.now).toLocaleDateString('ko-KR', {
     dateStyle: 'full',
-    timeZone: app.settings.timeZone,
   }),
 )
 const required = computed(() => Math.ceil(app.plan.fresh / Math.max(1, app.days)))
@@ -60,15 +59,12 @@ const noNotes = computed(() => !app.studyNotes.length)
       <template v-else-if="app.plan.queue.length">
         <h2>지금 {{ app.plan.queue.length }}장을 복습할 수 있어요</h2>
         <p>오늘 {{ app.plan.done }}번 복습했습니다.</p>
-        <RouterLink class="button primary" to="/review"><Play />복습 시작</RouterLink>
+        <RouterLink class="button primary" to="/study-room"><Play />공부방으로 가기</RouterLink>
       </template>
       <template v-else>
-        <h2>지금 복습할 카드가 없어요</h2>
-        <p v-if="app.plan.next">
-          다음 복습은 {{ localTime(app.plan.next, app.settings.timeZone) }}입니다.
-        </p>
-        <p v-else>보관함에서 검토가 필요한 카드를 확인하세요.</p>
-        <RouterLink class="button primary" to="/library?view=cards">카드 확인하기</RouterLink>
+        <h2>{{ status.heading }}</h2>
+        <p>{{ status.detail }}</p>
+        <RouterLink class="button primary" :to="status.to">{{ status.action }}</RouterLink>
       </template>
     </div>
   </section>
@@ -78,7 +74,7 @@ const noNotes = computed(() => !app.studyNotes.length)
       ><strong>{{ item.value }}<small>장</small></strong>
     </div>
   </div>
-  <p class="warning" v-if="app.plan.limited">
+  <p class="warning" v-if="app.plan.limited && app.plan.queue.length">
     일일 제한으로 {{ app.plan.limited }}장이 남아 있습니다.
     <RouterLink to="/settings">학습량 조정</RouterLink>
   </p>
@@ -132,35 +128,13 @@ const noNotes = computed(() => !app.studyNotes.length)
       <RouterLink v-else class="connection" to="/library">
         <FolderSync />
         <div>
-          <h3>{{ app.settings.folderHandle?.name ?? '필기 보관함' }}</h3>
+          <h3>필기 보관함</h3>
           <span>{{ app.syncError || app.studyNotes.length + '개 필기' }}</span>
         </div>
         <ChevronRight />
       </RouterLink>
     </div>
   </div>
-  <details v-if="app.data.cards.length || app.stats.calls" class="stats">
-    <summary><BookOpenCheck />학습 통계와 API 사용량<ChevronDown /></summary>
-    <p>전체 {{ app.data.cards.length }}장 중 학습한 카드 {{ app.stats.reviewed }}장</p>
-    <p>
-      오늘 {{ app.plan.done }}회 / 누적 {{ app.stats.total }}회 / 자유 연습
-      {{ app.stats.practice }}회
-    </p>
-    <p>
-      평균 응답 {{ app.stats.average }} / 다시 {{ app.stats.accuracy }} / FSRS 추정 기억 유지율
-      {{ app.stats.retention }}
-    </p>
-    <p class="row">
-      <span v-for="[key, value] of app.stats.byCategory" :key="key">{{ key }} {{ value }}장</span>
-    </p>
-    <details v-if="app.stats.repeated.length">
-      <summary>반복 오답 {{ app.stats.repeated.length }}장</summary>
-      <p v-for="c of app.stats.repeated" :key="c.id">{{ c.question }}</p>
-    </details>
-    <p>Gemini 요청 {{ app.stats.calls }}회 중 측정 {{ app.stats.measured }}회</p>
-    <p v-if="app.stats.measured">
-      입력 {{ app.stats.input }}토큰 / 추론 포함 출력 {{ app.stats.output }}토큰 / 유료 요율 추정
-      ${{ app.stats.cost.toFixed(5) }} (실제 청구액과 다를 수 있습니다)
-    </p>
-  </details>
 </template>
+
+<style lang="scss" scoped src="./HomeView.scss"></style>

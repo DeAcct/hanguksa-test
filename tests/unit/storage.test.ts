@@ -8,6 +8,7 @@ import { exportData, restore, validateBackup, conflicts } from '../../src/servic
 import { generated, response } from '../fixtures/cards'
 import { defaults } from '../../src/types/domain'
 import { remind } from '../../src/services/notifications'
+import { statistics } from '../../src/services/statistics'
 
 test('동기화, 생성, 평가, 검증 실패 시 원자성', async () => {
   vi.stubGlobal('navigator', { onLine: true })
@@ -51,7 +52,7 @@ test('동기화, 생성, 평가, 검증 실패 시 원자성', async () => {
   expect(backup.settings).not.toHaveProperty('folderHandle')
   const legacy = await validateBackup({
     ...backup,
-    settings: { ...backup.settings, autoSyncEnabled: true },
+    settings: { ...backup.settings, autoSyncEnabled: true, timeZone: 'Asia/Seoul' },
   })
   expect(legacy.settings).toEqual(backup.settings)
   expect(conflicts(data, backup)).toBe(0)
@@ -89,6 +90,28 @@ test('동기화, 생성, 평가, 검증 실패 시 원자성', async () => {
   await rateCard(practiceCard, preview(practiceCard, 0.95, Date.now())[2]!, 'practice', 1500)
   const afterPractice = await snapshot()
   expect(afterPractice.cards[0]!.fsrs).toEqual(practiceCard.fsrs)
+  const practice = afterPractice.reviews.find((r) => r.mode === 'practice')!
+  const history = {
+    ...afterPractice,
+    reviews: [
+      ...['2026-12-31T23:59', '2027-01-01T00:00', '2027-01-01T01:00'].map((date) => ({
+        ...practice,
+        reviewedAt: Date.parse(date),
+      })),
+      { ...practice, reviewedAt: Date.parse('2027-01-02T02:00'), revertedAt: Date.now() },
+    ],
+  }
+  const stats = statistics(history, Date.parse('2027-01-02T05:00'))
+  expect(stats).toMatchObject({
+    total: 0,
+    practice: 3,
+    current: 2,
+    longest: 2,
+    studyDays: 2,
+    uniqueCards: 1,
+  })
+  expect(stats.activity.get('2027-01-01')).toBe(2)
+  expect(statistics(history, Date.parse('2027-01-03T05:00')).current).toBe(0)
   await validateBackup(exportData(afterPractice))
   vi.unstubAllGlobals()
 })
@@ -103,7 +126,7 @@ test('권한이 있는 두 탭에서 동시에 알림을 확인해도 하루 한
   await write(async (tx) => {
     await tx.objectStore('settings').put(s)
   })
-  const at = Date.parse('2026-12-29T11:00Z')
+  const at = Date.parse('2026-12-29T20:00')
   await remind(s, at - 1000)
   expect(showNotification).not.toHaveBeenCalled()
   await Promise.all([remind(s, at), remind(s, at)])

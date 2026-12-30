@@ -1,0 +1,122 @@
+@use '../styles/flex';
+
+.sidebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px var(--gutter);
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 730;
+  font-size: 1.625rem;
+  letter-spacing: -0.035em;
+  text-decoration: none;
+  color: var(--ink);
+  min-height: var(--control-height);
+}
+.brand img {
+  width: 32px;
+}
+
+.device,
+.device span {
+  color: var(--muted);
+  font-size: 0.875rem;
+  @include flex.row(8px);
+}
+.device {
+  justify-content: space-between;
+}
+.device span {
+  display: none;
+}
+
+nav {
+  display: flex;
+  position: fixed;
+  bottom: 0;
+  inset-inline: 0;
+  z-index: 2;
+  background: var(--paper);
+  border-top: 1px solid var(--border);
+  padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+}
+nav a {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex-direction: column;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 0.8125rem;
+  font-weight: 540;
+  min-height: 52px;
+  border-radius: 8px;
+}
+nav .lucide {
+  width: 22px;
+  height: 22px;
+}
+nav a.router-link-active {
+  color: var(--accent);
+  font-weight: 660;
+}
+@media (hover: hover) {
+  nav a:hover {
+    background: var(--slate-3);
+  }
+}
+
+@media (min-width: 820px) {
+  .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: var(--rail);
+    flex-direction: column;
+    padding: 36px 20px 24px;
+    align-items: stretch;
+    justify-content: start;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+  }
+  .brand {
+    padding-left: 12px;
+    font-size: 1.75rem;
+  }
+  nav {
+    position: static;
+    flex-direction: column;
+    gap: 8px;
+    border: none;
+    background: none;
+    padding: 0;
+    margin-top: 44px;
+  }
+  nav a {
+    font-size: 1.0625rem;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 14px;
+    padding: 12px 16px;
+    min-height: 48px;
+  }
+  nav a.router-link-active {
+    background: var(--indigo-4);
+  }
+  .device {
+    margin-top: auto;
+    padding-left: 8px;
+  }
+  .device span {
+    display: flex;
+  }
+  .device span .lucide {
+    width: 18px;
+    height: 18px;
+  }
+}

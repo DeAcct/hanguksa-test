@@ -16,14 +16,14 @@ export async function notify() {
     const note = new Notification('Recall', options)
     note.onclick = () => {
       window.focus()
-      location.hash = '/review'
+      location.hash = '/study-room'
       note.close()
     }
   }
 }
 export async function remind(s: Preferences, now: number) {
   if (!s.reminderEnabled || permission() !== 'granted') return
-  const date = localTime(now, s.timeZone)
+  const date = localTime(now)
   const key = date.slice(0, 10) + ' ' + s.reminderTime
   if (key > date || s.lastReminder === key) return
   const claimed = await write(async (tx) => {

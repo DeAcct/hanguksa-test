@@ -5,10 +5,8 @@ import {
   House,
   Layers,
   LibraryBig,
+  Trophy,
   Settings,
-  Sun,
-  Moon,
-  HardDrive,
   CloudOff,
   X,
   TriangleAlert,
@@ -22,8 +20,9 @@ const router = useRouter(),
 const base = import.meta.env.BASE_URL
 const links = [
   ['/', '홈', House],
-  ['/review', '복습', Layers],
+  ['/study-room', '공부방', Layers],
   ['/library', '보관함', LibraryBig],
+  ['/achievements', '성과', Trophy],
   ['/settings', '설정', Settings],
 ] as const
 const update = shallowRef<ServiceWorker>()
@@ -44,7 +43,7 @@ onMounted(async () => {
     try {
       const sw = navigator.serviceWorker
       sw.addEventListener('message', (e) => {
-        if (e.data === 'review') void router.push('/review')
+        if (e.data === 'study-room' || e.data === 'review') void router.push('/study-room')
         if (e.data === 'cache-error')
           app.tell('오프라인 파일이 누락되었습니다. 연결 후 새로고침하세요.', true)
       })
@@ -83,20 +82,6 @@ function upgrade() {
         ><component :is="icon" aria-hidden="true" />{{ label }}</RouterLink
       >
     </nav>
-    <div class="device">
-      <span
-        ><HardDrive v-if="app.online" /><CloudOff v-else />{{
-          app.online ? '이 기기에 저장' : '오프라인'
-        }}</span
-      >
-      <button
-        class="icon ghost"
-        :aria-label="app.dark ? '라이트 모드' : '다크 모드'"
-        @click="app.update({ theme: app.dark ? 'light' : 'dark' })"
-      >
-        <Sun v-if="app.dark" /><Moon v-else />
-      </button>
-    </div>
   </aside>
   <main ref="main" tabindex="-1">
     <div v-if="update" class="row banner">
@@ -111,7 +96,12 @@ function upgrade() {
     <button v-else @click="reload">다시 불러오기</button>
   </main>
   <div v-if="app.message" class="toast" :role="app.error ? 'alert' : 'status'">
-    <TriangleAlert v-if="app.error" /><CheckCircle2 v-else />{{ app.message }}
+    <TriangleAlert v-if="app.error" /><CheckCircle2 v-else /><span>{{ app.message }}</span>
+    <RouterLink v-if="app.messageAction" :to="app.messageAction.to" @click="app.message = ''">{{
+      app.messageAction.label
+    }}</RouterLink>
     <button class="icon ghost" aria-label="메시지 닫기" @click="app.message = ''"><X /></button>
   </div>
 </template>
+
+<style lang="scss" src="./App.scss"></style>

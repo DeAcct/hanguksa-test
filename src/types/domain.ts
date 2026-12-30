@@ -16,6 +16,13 @@ export const typeNames = {
   compare: '개념 비교',
 }
 export const ratings = ['다시', '어려움', '보통', '쉬움']
+export const studyModes = {
+  general: '일반 학습',
+  focus: '집중 암기',
+  weak: '취약점 복습',
+  delayed: '장기기억 점검',
+} as const
+export type StudyActivity = keyof typeof studyModes
 export const fields = z.strictObject({
   keyword: text(256),
   question: text(2000),
@@ -124,14 +131,6 @@ export const settingsSchema = z.strictObject({
   reminderTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
   autoGenerateEnabled: z.boolean(),
   theme: z.enum(['system', 'light', 'dark']),
-  timeZone: text(100).refine((zone) => {
-    try {
-      new Intl.DateTimeFormat('ko', { timeZone: zone })
-      return true
-    } catch {
-      return false
-    }
-  }),
 })
 export type Settings = z.infer<typeof settingsSchema>
 export type Note = z.infer<typeof noteSchema>
@@ -159,7 +158,6 @@ export const defaults: Preferences = {
   reminderTime: '20:00',
   autoGenerateEnabled: false,
   theme: 'system',
-  timeZone: 'Asia/Seoul',
 }
 export class UserError extends Error {}
 export function requireCurrent(

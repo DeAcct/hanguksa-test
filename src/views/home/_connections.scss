@@ -1,0 +1,72 @@
+.connections {
+  display: grid;
+}
+.connections p {
+  font-size: 0.9375rem;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+.connection {
+  display: flex;
+  align-items: center;
+  justify-content: start;
+  gap: 12px;
+  width: 100%;
+  min-height: 92px;
+  padding: 16px 0;
+  text-align: left;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  border-radius: 0;
+  font-weight: 400;
+  text-decoration: none;
+}
+.connection + .connection,
+.connection:first-child {
+  border-top: 1px solid var(--border);
+}
+.connection > svg:first-child {
+  width: 44px;
+  height: 44px;
+  padding: 11px;
+  color: var(--accent);
+  background: var(--wash);
+  border-radius: 12px;
+}
+.connection > svg:last-child {
+  color: var(--muted);
+}
+.connection div {
+  margin-right: auto;
+}
+.connection span {
+  font-size: 0.9375rem;
+  display: block;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.connection strong {
+  white-space: nowrap;
+  color: var(--accent);
+  font-size: 1.25rem;
+  font-weight: 680;
+}
+
+@media (hover: hover) {
+  .connection:hover {
+    background: var(--slate-3);
+  }
+}
+
+@media (min-width: 1040px) {
+  .connection:first-child {
+    border: 0;
+  }
+  .connection {
+    min-height: 104px;
+  }
+  .connection h3 {
+    font-size: 1.125rem;
+  }
+}

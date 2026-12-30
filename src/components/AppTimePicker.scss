@@ -1,0 +1,75 @@
+@use '../styles/motion';
+
+@media (hover: hover) {
+  .time-field:hover {
+    border-color: var(--slate-9);
+  }
+}
+
+.time-field {
+  justify-content: space-between;
+  padding-inline: 12px;
+  font-weight: 400;
+}
+.time-field .lucide {
+  color: var(--muted);
+}
+.preview {
+  text-align: center;
+  font-size: 2rem;
+  font-weight: 650;
+  color: var(--accent);
+}
+.columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  text-align: center;
+  gap: 12px;
+}
+.columns strong {
+  display: block;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  padding: 6px;
+}
+.values {
+  height: min(calc(5 * var(--control-height)), 36dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.values label {
+  @include motion.transition(background-color, color);
+  position: relative;
+  min-height: var(--control-height);
+  place-items: center;
+  border-radius: 8px;
+  font-size: 1.125rem;
+}
+.values input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .values label:hover {
+    background: var(--slate-3);
+  }
+}
+.values label:has(:checked) {
+  background: var(--wash);
+  color: var(--accent);
+  font-weight: 650;
+}
+.values label:has(:focus-visible) {
+  outline: 2px solid var(--action);
+  outline-offset: -2px;
+}
+.save {
+  margin-top: 16px;
+  width: 100%;
+}

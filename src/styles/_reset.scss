@@ -1,0 +1,25 @@
+* {
+  box-sizing: border-box;
+}
+::selection {
+  background: var(--indigo-5);
+  color: var(--indigo-12);
+}
+body,
+h1,
+h2,
+h3,
+p,
+ol,
+blockquote {
+  margin: 0;
+}
+svg {
+  flex: none;
+  vertical-align: middle;
+}
+.lucide {
+  width: 1.25rem;
+  height: 1.25rem;
+  stroke-width: 1.8;
+}

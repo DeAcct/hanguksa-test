@@ -7,6 +7,8 @@ import { useCredentials } from '../stores/credentials'
 import { notify, permission } from '../services/notifications'
 import { calendar } from '../services/calendar'
 import { download } from '../services/backup'
+import AppDatePicker from '../components/AppDatePicker.vue'
+import AppTimePicker from '../components/AppTimePicker.vue'
 import DataSettings from '../components/DataSettings.vue'
 import SettingSwitch from '../components/SettingSwitch.vue'
 import Notice from '../components/Notice.vue'
@@ -24,18 +26,7 @@ const dailyNew = ref(s.dailyNewCardLimit),
   dailyReview = ref(s.dailyReviewLimit),
   retention = ref(Math.round(s.desiredRetention * 100))
 const exam = ref(s.examDate),
-  zone = ref(s.timeZone),
-  until = ref(s.examDate),
-  time = ref(s.reminderTime)
-const zones = [
-  ...new Set([
-    'Asia/Seoul',
-    s.timeZone,
-    'UTC',
-    Intl.DateTimeFormat().resolvedOptions().timeZone,
-    ...(Intl.supportedValuesOf?.('timeZone') ?? []),
-  ]),
-]
+  until = ref(s.examDate)
 const allowed = ref(permission())
 const states = {
   granted: '허용됨',
@@ -55,10 +46,6 @@ watch(
   },
 )
 watch(
-  () => app.settings.timeZone,
-  (v) => (zone.value = v),
-)
-watch(
   () => app.settings.dailyNewCardLimit,
   (v) => (dailyNew.value = v),
 )
@@ -69,10 +56,6 @@ watch(
 watch(
   () => app.settings.desiredRetention,
   (v) => (retention.value = Math.round(v * 100)),
-)
-watch(
-  () => app.settings.reminderTime,
-  (v) => (time.value = v),
 )
 function setKey() {
   try {
@@ -95,21 +78,15 @@ function saveStudy() {
     dailyReviewLimit: dailyReview.value,
     desiredRetention: retention.value / 100,
     examDate: exam.value,
-    timeZone: zone.value,
   })
 }
 async function enable() {
   allowed.value = await Notification.requestPermission()
-  if (allowed.value === 'granted')
-    await app.update({ reminderEnabled: true, reminderTime: time.value })
+  if (allowed.value === 'granted') await app.update({ reminderEnabled: true })
 }
 function ics() {
   void app.perform(async () =>
-    download(
-      'Recall.ics',
-      calendar({ ...app.settings, reminderTime: time.value }, until.value),
-      'text/calendar;charset=utf-8',
-    ),
+    download('Recall.ics', calendar(app.settings, until.value), 'text/calendar;charset=utf-8'),
   )
 }
 </script>
@@ -126,7 +103,7 @@ function ics() {
       <form class="setting-row" @submit.prevent="setKey">
         <label for="api-key">
           개인 API 키
-          <small>카드 생성을 위해 필요합니다. 보안을 위해 새로고침하면 사라집니다.</small>
+          <small>카드 생성에 쓰이며 새로고침 시 초기화됩니다.</small>
         </label>
         <div class="row key-controls">
           <input
@@ -159,7 +136,6 @@ function ics() {
             <FolderOpen />{{ app.settings.folderHandle ? '폴더 변경' : '폴더 연결' }}
           </button>
           <button v-if="app.settings.folderHandle" @click="app.disconnect()">연결 해제</button>
-          <RouterLink class="button" to="/library">파일 직접 가져오기</RouterLink>
         </div>
       </div>
       <div v-if="app.settings.folderHandle" class="setting-row">
@@ -196,16 +172,10 @@ function ics() {
         목표 기억 유지율 (%)
         <input type="number" v-model.number="retention" min="70" max="99" required />
       </label>
-      <label class="setting-row">
-        시험일
-        <input type="date" v-model="exam" required />
-      </label>
-      <label class="setting-row">
-        시간대
-        <select v-model="zone">
-          <option v-for="z in zones" :key="z">{{ z }}</option>
-        </select>
-      </label>
+      <div class="setting-row">
+        <label for="exam-date">시험일</label>
+        <AppDatePicker id="exam-date" label="시험일" v-model="exam" :today="app.today" required />
+      </div>
       <button class="primary">학습 계획 저장</button>
     </form>
     <section class="setting setting-row">
@@ -241,10 +211,13 @@ function ics() {
       </SettingSwitch>
       <div class="setting-row">
         <label for="reminder-time">알림 시각</label>
-        <div class="row">
-          <input id="reminder-time" type="time" v-model="time" required />
-          <button :disabled="!time" @click="app.update({ reminderTime: time })">시간 저장</button>
-        </div>
+        <AppTimePicker
+          id="reminder-time"
+          label="알림 시각"
+          :model-value="app.settings.reminderTime"
+          :disabled="app.busy"
+          @update:model-value="app.update({ reminderTime: $event })"
+        />
       </div>
     </section>
     <section class="setting">
@@ -252,15 +225,19 @@ function ics() {
       <div class="setting-row">
         <label for="calendar-end">캘린더 종료일</label>
         <div class="row">
-          <input id="calendar-end" type="date" v-model="until" :min="app.today" />
-          <button :disabled="!time || !until" @click="ics"><CalendarDays />ICS 내보내기</button>
+          <AppDatePicker
+            id="calendar-end"
+            label="캘린더 종료일"
+            v-model="until"
+            :today="app.today"
+            :min="app.today"
+          />
+          <button :disabled="!until" @click="ics"><CalendarDays />ICS 내보내기</button>
         </div>
       </div>
-      <p class="hint">
-        내려받은 일정을 기기 캘린더로 가져오세요. 기기 알림 권한이 필요합니다. 일정이 겹치지 않도록
-        하루 한 번만 실행하는것을 추천합니다.
-      </p>
     </section>
     <DataSettings />
   </div>
 </template>
+
+<style lang="scss" src="./SettingsView.scss"></style>

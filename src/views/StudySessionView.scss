@@ -1,0 +1,38 @@
+progress {
+  width: 100%;
+  display: block;
+  height: 8px;
+  margin: 8px 0 24px;
+}
+
+.ratings {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 20px 0;
+}
+.ratings button {
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 2px;
+  min-height: 76px;
+}
+.ratings button:enabled:first-child {
+  color: var(--red-11);
+}
+.ratings button:enabled:nth-child(3) {
+  color: var(--accent);
+  border-color: var(--indigo-7);
+}
+.ratings button:enabled:last-child {
+  color: var(--green-11);
+}
+.ratings small {
+  font-size: 0.8125rem;
+}
+
+.ratings span {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}

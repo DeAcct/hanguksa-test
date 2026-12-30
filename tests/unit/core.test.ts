@@ -3,11 +3,11 @@ import { readFileSync } from 'node:fs'
 import { normalizeMarkdown, sha256, fingerprint, chunks } from '../../src/services/markdown'
 import { validateResponse, generatePart, usage } from '../../src/services/gemini'
 import { calendar } from '../../src/services/calendar'
-import { defaults, type Job, type Card } from '../../src/types/domain'
+import { defaults, type Job, type Card, type Review } from '../../src/types/domain'
 import { generated, response } from '../fixtures/cards'
 import { eligible } from '../../src/services/obsidian'
-import { emptyMemory, preview, studyPlan } from '../../src/services/scheduler'
-import { day } from '../../src/services/time'
+import { emptyMemory, practiceQueues, preview, studyPlan } from '../../src/services/scheduler'
+import { day, reviewTime } from '../../src/services/time'
 
 const source = readFileSync('tests/fixtures/lecture.md', 'utf8')
 const clean = normalizeMarkdown(source)
@@ -152,7 +152,38 @@ describe('Gemini', () => {
   })
 })
 describe('복습 정책', () => {
-  const now = Date.parse('2026-12-29T00:00Z')
+  const now = Date.parse('2026-12-29T09:00')
+  it('점검은 24시간 전까지 평가한 정규 카드만, 취약점은 최근 또는 반복 오답만 포함한다', () => {
+    const yesterday = now - 86400000
+    const card = (id: string) =>
+      ({
+        id,
+        fsrs: preview({ fsrs: emptyMemory(yesterday) } as Card, 0.95, yesterday)[2]!.after,
+      }) as Card
+    const a = card('a'),
+      b = card('b'),
+      c = card('c'),
+      d = card('d')
+    const review = (cardId: string, rating: number, offset: number) =>
+      ({ cardId, rating, reviewedAt: yesterday + offset }) as Review
+    const queues = practiceQueues(
+      [a, b, c, d, { ...a, archived: true }],
+      [
+        review('a', 3, 0),
+        review('a', 1, -1),
+        review('a', 1, -2),
+        review('b', 3, 1),
+        review('b', 1, -1),
+        { ...review('b', 1, 2), revertedAt: now },
+        review('c', 1, 0),
+      ],
+      [a, b],
+      now,
+    )
+    expect(queues.focus).toHaveLength(4)
+    expect(queues.weak).toEqual([a, c])
+    expect(queues.delayed).toEqual([a])
+  })
   it('FSRS-6 고정 입력의 실제 4개 간격을 반환한다', () => {
     const c = { fsrs: emptyMemory(now) } as Card
     const choices = preview(c, 0.95, now)
@@ -183,12 +214,25 @@ describe('복습 정책', () => {
     )
     expect(plan.queue.map((c) => c.id)).toEqual(['learn', 'late', 'new'])
     expect(plan).toMatchObject({ later: 1, limited: 1, overdue: 1 })
-    expect(day(now - 1, 'Asia/Seoul')).toBe('2026-12-29')
+    expect(day(now - 1)).toBe('2026-12-29')
   })
-  it('한국 시각 일정과 일일 VALARM을 CRLF로 내보낸다', () => {
+  it('현지 시각 일정과 일일 VALARM을 CRLF로 내보낸다', () => {
     const ics = calendar(defaults, '2026-12-30', now)
-    expect(ics).toContain('DTSTART:20261229T110000Z\r\n')
+    const start = new Date(2026, 11, 29, 20)
+      .toISOString()
+      .replace(/[-:]/g, '')
+      .replace('.000Z', 'Z')
+    expect(ics).toContain('DTSTART:' + start + '\r\n')
     expect(ics.match(/BEGIN:VALARM/g)).toHaveLength(2)
     expect(ics.endsWith('END:VCALENDAR\r\n')).toBe(true)
   })
+})
+
+it('다음 복습까지 남은 시간을 읽기 쉽게 표시한다', () => {
+  const now = Date.now()
+  const minute = 60000
+  expect(reviewTime(now, now)).toBe('지금')
+  expect(reviewTime(now + 1, now)).toBe('1분 뒤')
+  expect(reviewTime(now + 60 * minute, now)).toBe('1시간 뒤')
+  expect(reviewTime(now + 7 * 86400000, now)).toBe('일주일 뒤')
 })

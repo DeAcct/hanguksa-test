@@ -1,0 +1,143 @@
+@use 'motion';
+
+a,
+button,
+.button,
+summary {
+  @include motion.transition(background-color, color, border-color, transform);
+}
+
+input,
+textarea,
+select {
+  @include motion.transition(border-color);
+}
+
+button,
+.button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+  background: var(--paper);
+  border: 1px solid var(--slate-7);
+  border-radius: 8px;
+  min-height: var(--control-height);
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px 12px;
+}
+button,
+.button,
+summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  font-weight: 570;
+  text-decoration: none;
+}
+button,
+.button {
+  padding-inline: 16px;
+}
+button:disabled {
+  cursor: not-allowed;
+  background: var(--slate-3);
+  color: var(--muted);
+  border-color: transparent;
+}
+button:enabled:active,
+.button:active {
+  transform: scale(0.98);
+}
+.icon {
+  padding: 0;
+  width: var(--control-height);
+  flex: none;
+}
+.ghost {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+.primary {
+  color: #fff;
+  background: var(--action);
+  border-color: transparent;
+}
+.text-action {
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-weight: 660;
+  text-underline-offset: 4px;
+}
+.text-action:disabled {
+  background: transparent;
+  color: var(--muted);
+}
+.danger {
+  color: var(--red-11);
+}
+button[aria-pressed='true'] {
+  background: var(--wash);
+  color: var(--accent);
+  border-color: var(--indigo-7);
+}
+
+.chip-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip {
+  min-height: var(--chip-height);
+  padding: 4px clamp(8px, 2.6vw, 16px);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+.chip[aria-pressed='true'] {
+  border-color: var(--accent);
+  font-weight: 660;
+}
+
+label {
+  display: grid;
+  gap: 6px;
+  font-size: 0.9375rem;
+  font-weight: 550;
+  min-width: 0;
+}
+label :is(input, select, textarea) {
+  font-weight: 400;
+  font-size: 1rem;
+}
+input::placeholder {
+  color: var(--muted);
+}
+
+textarea {
+  resize: vertical;
+  width: 100%;
+}
+@media (hover: hover) {
+  button:enabled:hover,
+  .button:hover {
+    background: var(--slate-3);
+  }
+  .text-action:enabled:hover {
+    background: transparent;
+    text-decoration: underline;
+  }
+  .primary:enabled:hover,
+  .button.primary:hover {
+    background: var(--hover);
+  }
+  a:hover,
+  summary:hover {
+    color: var(--accent);
+  }
+}

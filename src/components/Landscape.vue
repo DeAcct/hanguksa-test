@@ -186,3 +186,5 @@
     </g>
   </svg>
 </template>
+
+<style lang="scss" scoped src="./Landscape.scss"></style>

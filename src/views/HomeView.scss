@@ -1,0 +1,69 @@
+@use '../styles/flex';
+@use 'home/welcome';
+@use 'home/metrics';
+@use 'home/connections';
+@use 'home/week';
+
+.date {
+  color: var(--muted);
+  font-size: 0.9375rem;
+  @include flex.row(8px);
+}
+.date .lucide {
+  width: 18px;
+  height: 18px;
+}
+
+@media (min-width: 820px) {
+  .date {
+    font-size: 1rem;
+  }
+}
+
+.home-columns {
+  display: grid;
+  gap: 28px;
+  margin-top: 28px;
+  align-items: start;
+}
+
+@media (min-width: 640px) {
+  .home-columns {
+    margin-top: 36px;
+  }
+}
+
+@media (min-width: 1040px) {
+  .home-columns {
+    grid-template-columns: minmax(0, 1.38fr) minmax(320px, 1fr);
+    gap: clamp(32px, 5vw, 84px);
+    align-items: center;
+  }
+}
+
+.stats {
+  margin-top: 32px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-decoration: none;
+  color: var(--ink);
+  padding: 22px 0;
+  .lucide {
+    color: var(--accent);
+    width: 22px;
+    height: 22px;
+  }
+  .lucide:last-child {
+    margin-left: auto;
+  }
+  p {
+    margin: 4px 0 0;
+    color: var(--muted);
+  }
+  &:hover h2 {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+}

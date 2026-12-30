@@ -1,0 +1,56 @@
+@use 'motion';
+
+html:has(.bottom-sheet[open], .app-select:open) {
+  overflow: hidden;
+}
+/* Native select owns its top layer, so its picker shares the dialog's sheet styles. */
+.bottom-sheet,
+.app-select::picker(select) {
+  position: fixed;
+  position-area: none;
+  position-try-fallbacks: none;
+  inset: auto 0 0;
+  margin: 0 auto;
+  width: min(100%, 28rem);
+  max-width: 100%;
+  min-width: 0;
+  max-height: min(85dvh, 40rem);
+  box-sizing: border-box;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 16px max(16px, env(safe-area-inset-bottom));
+  border: 0;
+  border-radius: 20px 20px 0 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 400;
+  box-shadow: 0 -8px 36px #0002;
+  animation: sheet-in motion.$sheet motion.$ease;
+}
+
+.bottom-sheet::backdrop,
+body:has(.app-select:open)::after {
+  background: rgb(10 15 28 / 42%);
+}
+.sheet-heading {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 64px;
+  padding-left: 8px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 8px;
+  font-size: 1.125rem;
+  font-weight: 650;
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}

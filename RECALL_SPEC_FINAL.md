@@ -76,7 +76,8 @@ Obsidian에서 작성한 자유 형식의 Markdown 강의 필기를 Gemini Heliu
 | 경로 | View | 목적 |
 | --- | --- | --- |
 | /#/ | HomeView | 오늘의 학습 및 동기화 현황 |
-| /#/review | ReviewView | 질문·정답 확인 및 복습 평가 |
+| /#/study-room | StudyRoomView | 공부방에서 학습 모드 선택 |
+| /#/study-room/:activity | StudySessionView | 선택한 모드로 학습 |
 | /#/library | LibraryView | 노트와 카드 관리 |
 | /#/settings | SettingsView | API 키, 폴더, 학습량, 알림 및 백업 |
 
@@ -255,7 +256,7 @@ const body = {
 2. 한 카드에 하나의 핵심 암기 대상을 담는다.
 3. 정답이 명확한 단답형 회상 문제를 우선한다.
 4. 질문에 정답을 노출하지 않는다.
-5. 필요한 시대·상황을 질문에 명시하여 모호성을 줄인다.
+5. 필요한 시대와 상황을 질문에 명시하여 모호성을 줄인다.
 6. 인물, 왕별 업적, 사건, 연도, 제도, 문화재, 사료, 독립운동 단체를 우선한다.
 7. 의미상 동일한 문제를 반복 생성하지 않는다.
 8. 필요한 경우 빈칸, O/X, 순서 배열, 개념 구분 문제를 생성한다.
@@ -336,14 +337,14 @@ DB 이름 `recall-db`, 초기 버전 1. 모든 저장소는 TypeScript 타입을
 | notes | id | name, relativePath, contentHash, generatedHash, lastModified, normalizedContent, generationStatus, generatedAt, createdAt, updatedAt, sourceStatus; relativePath, contentHash 인덱스 |
 | cards | id | noteIds, keyword, question, answer, explanation, evidence, category, tags, type, sourceDifficulty, needsReview, fingerprint, sourceSnapshots, userEdited, fsrs, createdAt, updatedAt, archived; fingerprint(unique), dueAt, category 인덱스 |
 | reviews | id | cardId, rating, reviewedAt, responseTimeMs, before, after, previousDueAt, nextDueAt, schedulerVersion, mode, revertedAt; cardId, reviewedAt 인덱스 |
-| settings | key | dailyNewCardLimit, dailyReviewLimit, desiredRetention, examDate, reminderEnabled, reminderTime, autoGenerateEnabled, theme, folderHandle, timeZone, schemaVersion |
+| settings | key | dailyNewCardLimit, dailyReviewLimit, desiredRetention, examDate, reminderEnabled, reminderTime, autoGenerateEnabled, theme, folderHandle, schemaVersion |
 | generationJobs | id | noteId, contentHash, status, attempts, errorCode, startedAt, createdAt, completedAt, inputTokens, outputTokens, reasoningTokens; noteId 및 contentHash 인덱스 |
 
 각 카드의 `fsrs`는 선택한 FSRS 구현에 필요한 전체 상태(dueAt, state, stability, difficulty, elapsedDays, scheduledDays, reps, lapses, lastReviewedAt 및 추가 필드)를 손실 없이 저장한다. 복습 대기열 검색을 위해 dueAt을 최상위 필드에도 동기화한다. 구현 라이브러리의 실제 타입에 맞춰 상태를 매핑하고 라이브러리 버전을 기록한다.
 
 - ID: `crypto.randomUUID()` 사용.
 - UTC ISO 타임스탬프 또는 epoch milliseconds 중 하나를 데이터 스키마 전체에서 일관되게 사용한다.
-- 기본 표시 시간대 Asia/Seoul, 사용자 설정 시간대 지원.
+- 브라우저의 현지 시간대를 자동으로 적용한다.
 - DB는 데이터의 권위 있는 원본이며 Pinia는 UI용 로딩 상태·뷰 모델을 관리한다.
 - 검증과 해시는 트랜잭션 전에 수행하고 트랜잭션에서 관련 데이터를 함께 기록한다.
 - DB 스키마 버전과 백업 형식 버전을 별도로 관리한다.
@@ -423,7 +424,7 @@ DB 이름 `recall-db`, 초기 버전 1. 모든 저장소는 TypeScript 타입을
 - 카드가 없는 경우 필기 가져오기로 연결되는 빈 상태
 - API 키가 없어도 기존 복습이 가능함을 유지
 
-### 12.2 ReviewView
+### 12.2 StudyRoomView / StudySessionView
 
 - 진행 중 카드 / 전체 수
 - 시대·카테고리
@@ -543,14 +544,14 @@ Service Worker 요구사항:
 - 앱 실행 및 활성화, 일정한 foreground 점검 시 알림 조건을 확인.
 - 복습 대상 카드가 있을 경우 해당 일자·시간의 중복 알림 방지.
 - 필요시 `ServiceWorkerRegistration.showNotification()` 사용.
-- 알림 클릭 시 /#/review로 이동.
+- 알림 클릭 시 공부방(/#/study-room)으로 이동.
 - 브라우저가 닫히거나 백그라운드로 제한된 상태의 정확한 시간 알림은 보장하지 않는다고 안내.
 
 ### 15.2 ICS 내보내기
 
 브라우저 알림 제약을 보완하기 위해 일일 복습 알림 일정의 ICS 파일 생성 기능을 제공한다.
 
-- 사용자가 정한 알림 시간, 기본 시간 20:00(Asia/Seoul, 수정 가능).
+- 사용자가 정한 알림 시간, 기본 시간 20:00(브라우저 현지 시각, 수정 가능).
 - 시험일 또는 사용자가 지정한 종료일까지 일정 생성.
 - RFC 5545 호환 VCALENDAR/VEVENT/VALARM, 안정적인 UID, DTSTAMP, DTSTART, SUMMARY를 생성.
 - 텍스트 escaping 및 CRLF 처리.
@@ -633,7 +634,8 @@ recall/
       index.ts
     views/
       HomeView.vue
-      ReviewView.vue
+      StudyRoomView.vue
+      StudySessionView.vue
       LibraryView.vue
       SettingsView.vue
     components/
@@ -644,7 +646,7 @@ recall/
       StatusMessage.vue
       ConfirmDialog.vue
     composables/
-      useReviewSession.ts
+      useStudySession.ts
       useFolderSync.ts
       useNotifications.ts
       useKeyboardShortcuts.ts

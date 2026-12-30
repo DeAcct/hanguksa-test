@@ -1,15 +1,26 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { FileText, Search, ChevronDown, Layers, Sparkles, Square, FolderOpen } from '@lucide/vue'
+import {
+  FileText,
+  Search,
+  SlidersHorizontal,
+  ChevronDown,
+  Layers,
+  Sparkles,
+  Square,
+  FolderOpen,
+} from '@lucide/vue'
 import { useApp } from '../stores/app'
 import { useCredentials } from '../stores/credentials'
 import { pending } from '../services/generation'
 import { typeNames, type Note } from '../types/domain'
-import { localTime } from '../services/time'
+import { localTime, reviewTime } from '../services/time'
+import AppCheckbox from '../components/AppCheckbox.vue'
+import AppBottomSheet from '../components/AppBottomSheet.vue'
+import AppSelect from '../components/AppSelect.vue'
 import CardEditor from '../components/CardEditor.vue'
 import ImportControls from '../components/ImportControls.vue'
-import Notice from '../components/Notice.vue'
 const app = useApp(),
   key = useCredentials(),
   route = useRoute()
@@ -22,19 +33,79 @@ function status(n: Note) {
   if (job) {
     const label = job.status === 'cancelled' ? '생성 중단' : '생성 실패'
     const saved = job.checkpoint
-    return saved ? `${label} · ${saved.total}개 구간 중 ${saved.completed}개 완료` : label
+    return saved ? `${label} (${saved.total}개 구간 중 ${saved.completed}개 완료)` : label
   }
   return n.normalizedContent ? statuses[n.generationStatus] : '학습 본문 없음'
 }
 const selection = ref<string[]>([]),
   open = ref(''),
-  q = ref(''),
-  category = ref(''),
-  tag = ref(''),
-  type = ref(''),
-  filter = ref('active')
-const pendingNotes = computed(() => app.studyNotes.filter(pending))
+  q = ref('')
+const desktopQuery = matchMedia('(min-width: 820px)')
+const desktop = ref(desktopQuery.matches)
+function updateLayout() {
+  desktop.value = desktopQuery.matches
+}
+desktopQuery.addEventListener('change', updateLayout)
+onUnmounted(() => desktopQuery.removeEventListener('change', updateLayout))
+
+const defaults = { status: 'active', category: '', tag: '', type: '' }
+const filters = ref({ ...defaults })
+const draft = ref({ ...defaults })
+const fields = computed(() => (desktop.value ? filters.value : draft.value))
+const filtered = computed(() => {
+  const { status, category, tag, type } = filters.value
+  return status !== defaults.status || !!(category || tag || type)
+})
+const sheet = useTemplateRef<InstanceType<typeof AppBottomSheet>>('filterSheet')
+function openFilters() {
+  draft.value = { ...filters.value }
+  sheet.value?.open()
+}
+function applyFilters() {
+  filters.value = { ...draft.value }
+  sheet.value?.close()
+}
+const noteGroups = computed(() => {
+  const ready: Note[] = []
+  const done: Note[] = []
+  const unavailable: Note[] = []
+  for (const note of app.studyNotes) {
+    if (pending(note)) ready.push(note)
+    else if (
+      note.normalizedContent &&
+      note.generatedHash === note.contentHash &&
+      ['linked', 'imported'].includes(note.sourceStatus) &&
+      !app.interrupted(note)
+    )
+      done.push(note)
+    else unavailable.push(note)
+  }
+  return [
+    { id: 'ready', title: '생성 대상', notes: ready },
+    { id: 'done', title: '생성 완료', notes: done },
+    { id: 'unavailable', title: '확인 필요', notes: unavailable },
+  ] as const
+})
+const noteFilters = [
+  { id: 'all', label: '전체' },
+  { id: 'done', label: '생성 완료' },
+  { id: 'ready', label: '미생성' },
+  { id: 'unavailable', label: '확인 필요' },
+] as const
+const noteFilter = ref<(typeof noteFilters)[number]['id']>('all')
+const visibleGroups = computed(() =>
+  noteGroups.value.filter(
+    (group) => group.notes.length && (noteFilter.value === 'all' || group.id === noteFilter.value),
+  ),
+)
+const pendingNotes = computed(() => noteGroups.value[0].notes)
 const selected = computed(() => pendingNotes.value.filter((n) => selection.value.includes(n.id)))
+const allSelected = computed({
+  get: () => selected.value.length === pendingNotes.value.length,
+  set: (checked: boolean) => {
+    selection.value = checked ? pendingNotes.value.map((n) => n.id) : []
+  },
+})
 const resuming = computed(() => selected.value.some(app.interrupted))
 watch(
   pendingNotes,
@@ -53,12 +124,12 @@ const results = computed(() =>
   cards.value
     .filter(
       (c) =>
-        (filter.value === 'archive'
+        (filters.value.status === 'archive'
           ? c.archived
-          : !c.archived && (filter.value !== 'check' || c.needsReview)) &&
-        (!category.value || c.category === category.value) &&
-        (!tag.value || c.tags.includes(tag.value)) &&
-        (!type.value || c.type === type.value) &&
+          : !c.archived && (filters.value.status !== 'check' || c.needsReview)) &&
+        (!filters.value.category || c.category === filters.value.category) &&
+        (!filters.value.tag || c.tags.includes(filters.value.tag)) &&
+        (!filters.value.type || c.type === filters.value.type) &&
         [c.keyword, c.question, c.answer, c.explanation, ...c.tags]
           .join(' ')
           .toLowerCase()
@@ -66,13 +137,6 @@ const results = computed(() =>
     )
     .sort((a, b) => Number(b.needsReview) - Number(a.needsReview) || b.createdAt - a.createdAt),
 )
-function reset() {
-  q.value = ''
-  category.value = ''
-  tag.value = ''
-  type.value = ''
-  filter.value = 'active'
-}
 async function close() {
   const id = open.value
   open.value = ''
@@ -89,6 +153,7 @@ watch(cardsView, () => {
   open.value = ''
 })
 function regenerate(n: Note) {
+  if (!app.requireApiKey()) return
   if (confirm(n.name + ' 필기를 Google에 다시 전송해 카드를 생성할까요? 기존 카드는 유지됩니다.'))
     void app.run([n], true)
 }
@@ -107,6 +172,23 @@ function regenerate(n: Note) {
       ><Layers />카드 {{ cards.length }}</RouterLink
     >
   </div>
+  <div
+    v-if="!cardsView && app.studyNotes.length"
+    class="chip-group note-filters"
+    role="group"
+    aria-label="필기 상태"
+  >
+    <button
+      v-for="option in noteFilters"
+      :key="option.id"
+      class="chip"
+      type="button"
+      :aria-pressed="noteFilter === option.id"
+      @click="noteFilter = option.id"
+    >
+      {{ option.label }}
+    </button>
+  </div>
   <div v-if="app.generating" class="between banner" role="status">
     <span>생성 중 {{ app.progress }}</span
     ><button @click="app.cancel"><Square />중단</button>
@@ -115,78 +197,81 @@ function regenerate(n: Note) {
     <div v-if="!app.studyNotes.length" class="empty">
       <FolderOpen />
       <h2>아직 필기가 없습니다</h2>
-      <p>위에서 필기 파일을 가져오거나 강의 폴더를 선택하세요.</p>
+      <p>필기 파일을 가져오거나 강의 폴더를 선택하세요.</p>
     </div>
-    <template v-else>
-      <div v-if="pendingNotes.length" class="between">
-        <label class="check"
-          ><input
-            type="checkbox"
-            :checked="selected.length === pendingNotes.length"
-            @change="
-              selection =
-                selected.length === pendingNotes.length ? [] : pendingNotes.map((n) => n.id)
-            "
-          />생성 대상 {{ selected.length }} / {{ pendingNotes.length }}개</label
-        >
-        <button
-          class="primary"
-          :disabled="!selected.length || !key.present || app.generating || !app.online"
-          @click="app.run(selected)"
-        >
-          <Sparkles />{{ resuming ? '이어서 생성' : '카드 생성' }}
-        </button>
-      </div>
-      <p v-if="!key.present">
-        <RouterLink to="/settings?section=ai">Gemini API 키 입력</RouterLink> 후 카드를 생성할 수
-        있습니다.
+    <div v-else class="note-list" role="group" aria-label="필기 목록">
+      <p v-if="!visibleGroups.length" class="empty" role="status">
+        이 상태에 해당하는 필기가 없어요.
       </p>
-      <Notice />
-      <div v-for="n in app.studyNotes" :key="n.id" class="entry">
-        <div class="entry-line">
-          <label class="select-note" v-if="pending(n)"
-            ><input
-              type="checkbox"
-              v-model="selection"
-              :value="n.id"
-              :aria-label="n.name + ' 선택'"
-          /></label>
-          <button
-            class="entry-button"
-            :aria-expanded="open === n.id"
-            @click="open = open === n.id ? '' : n.id"
+      <template v-for="group in visibleGroups" :key="group.id">
+        <section :aria-label="group.title">
+          <h2 v-if="group.id !== 'ready' && noteFilter === 'all'">{{ group.title }}</h2>
+          <div
+            v-if="group.id === 'ready'"
+            class="between note-actions"
+            :class="{ selected: selected.length }"
           >
-            <span
-              ><strong>{{ n.relativePath }}</strong
-              ><small
-                >{{ status(n) }} / 카드
-                {{ cards.filter((c) => c.noteIds.includes(n.id)).length }}장</small
-              ></span
-            ><ChevronDown />
-          </button>
-        </div>
-        <div v-if="open === n.id" class="editor">
-          <p v-if="n.generatedAt">
-            최근 생성 {{ localTime(n.generatedAt, app.settings.timeZone) }}
-          </p>
-          <p class="original" tabindex="0">
-            {{ n.normalizedContent || '출제할 본문이 없습니다.' }}
-          </p>
-          <button
-            v-if="
-              n.generatedHash === n.contentHash && ['linked', 'imported'].includes(n.sourceStatus)
-            "
-            :disabled="app.generating || !key.present || !app.online"
-            @click="regenerate(n)"
-          >
-            {{ app.interrupted(n) ? '이어서 생성' : '카드 다시 생성' }}
-          </button>
-        </div>
-      </div>
-    </template>
+            <AppCheckbox v-model="allSelected" :indeterminate="selected.length > 0 && !allSelected">
+              <span v-if="selected.length"
+                >{{ selected.length }} / {{ pendingNotes.length }}개 선택됨</span
+              >
+              <span v-else>전체 선택</span>
+            </AppCheckbox>
+            <button
+              v-if="selected.length"
+              class="text-action"
+              :disabled="app.generating || (key.present && !app.online)"
+              @click="app.run(selected)"
+            >
+              <Sparkles aria-hidden="true" />{{ resuming ? '이어서 생성' : '카드 생성' }}
+            </button>
+          </div>
+          <div v-for="n in group.notes" :key="n.id" class="entry">
+            <div class="entry-line">
+              <AppCheckbox
+                v-if="group.id === 'ready'"
+                v-model="selection"
+                :value="n.id"
+                :aria-label="n.name + ' 선택'"
+              />
+              <FileText v-else class="note-icon" aria-hidden="true" />
+              <button
+                class="entry-button"
+                :aria-expanded="open === n.id"
+                @click="open = open === n.id ? '' : n.id"
+              >
+                <span
+                  ><strong>{{ n.relativePath }}</strong
+                  ><small
+                    >{{ status(n) }} / 카드
+                    {{ cards.filter((c) => c.noteIds.includes(n.id)).length }}장</small
+                  ></span
+                ><ChevronDown />
+              </button>
+            </div>
+            <div v-if="open === n.id" class="editor">
+              <p v-if="n.generatedAt">최근 생성 {{ localTime(n.generatedAt) }}</p>
+              <p class="original" tabindex="0">
+                {{ n.normalizedContent || '출제할 본문이 없습니다.' }}
+              </p>
+              <button
+                v-if="
+                  n.generatedHash === n.contentHash &&
+                  ['linked', 'imported'].includes(n.sourceStatus)
+                "
+                :disabled="app.generating || (key.present && !app.online)"
+                @click="regenerate(n)"
+              >
+                {{ app.interrupted(n) ? '이어서 생성' : '카드 다시 생성' }}
+              </button>
+            </div>
+          </div>
+        </section>
+      </template>
+    </div>
   </template>
   <template v-else-if="cards.length">
-    <div class="filters">
+    <div class="card-tools">
       <label class="search"
         ><Search /><input
           id="search"
@@ -195,27 +280,50 @@ function regenerate(n: Note) {
           aria-label="카드 검색"
           type="search"
       /></label>
-      <select v-model="filter" aria-label="카드 상태">
-        <option value="active">활성 카드</option>
-        <option value="check">검토 필요 {{ flagged }}</option>
-        <option value="archive">보관된 카드</option>
-      </select>
-      <select v-model="category" aria-label="시대">
-        <option value="">모든 시대</option>
-        <option v-for="v in categories" :key="v">{{ v }}</option>
-      </select>
-      <select v-model="tag" aria-label="태그">
-        <option value="">모든 태그</option>
-        <option v-for="v in tags" :key="v">{{ v }}</option>
-      </select>
-      <select v-model="type" aria-label="카드 유형">
-        <option value="">모든 유형</option>
-        <option v-for="(label, k) in typeNames" :key="k" :value="k">{{ label }}</option>
-      </select>
+      <component
+        :is="desktop ? 'div' : AppBottomSheet"
+        ref="filterSheet"
+        :title="desktop ? undefined : '카드 필터'"
+        class="filter-panel"
+      >
+        <div class="filters">
+          <AppSelect v-model="fields.status" label="카드 상태">
+            <option value="active">활성 카드</option>
+            <option value="check">검토 필요 {{ flagged }}</option>
+            <option value="archive">보관된 카드</option>
+          </AppSelect>
+          <AppSelect v-model="fields.category" label="시대">
+            <option value="">모든 시대</option>
+            <option v-for="v in categories" :key="v">{{ v }}</option>
+          </AppSelect>
+          <AppSelect v-model="fields.tag" label="태그">
+            <option value="">모든 태그</option>
+            <option v-for="v in tags" :key="v">{{ v }}</option>
+          </AppSelect>
+          <AppSelect v-model="fields.type" label="카드 유형">
+            <option value="">모든 유형</option>
+            <option v-for="(label, k) in typeNames" :key="k" :value="k">{{ label }}</option>
+          </AppSelect>
+        </div>
+        <div v-if="!desktop" class="filter-actions">
+          <button @click="draft = { ...defaults }">필터 초기화</button>
+          <button class="primary" @click="applyFilters">적용</button>
+        </div>
+      </component>
     </div>
-    <div class="between">
-      <p>카드 {{ results.length }}장</p>
-      <button class="ghost" @click="reset">필터 초기화</button>
+    <div class="between card-results">
+      <strong aria-live="polite">카드 {{ results.length }}장</strong>
+      <button v-if="desktop" class="ghost" @click="filters = { ...defaults }">필터 초기화</button>
+      <button
+        v-else
+        class="icon"
+        :class="{ filtered }"
+        aria-haspopup="dialog"
+        aria-label="필터 열기"
+        @click="openFilters"
+      >
+        <SlidersHorizontal aria-hidden="true" />
+      </button>
     </div>
     <p v-if="!results.length">조건에 맞는 카드가 없습니다. 필터나 검색어를 바꿔 보세요.</p>
     <div v-for="c in results" :key="c.id" class="entry">
@@ -230,9 +338,7 @@ function regenerate(n: Note) {
           ><small
             >{{ c.category }} / {{ typeNames[c.type] }} {{ c.needsReview ? ' / 검토 필요' : '' }}
             {{ c.userEdited ? ' / 직접 수정' : '' }}
-            {{
-              c.fsrs.reps ? ' / 다음 복습 ' + localTime(c.dueAt, app.settings.timeZone) : ''
-            }}</small
+            {{ c.fsrs.reps ? ' / 다음 복습 ' + reviewTime(c.dueAt, app.now) : '' }}</small
           ></span
         >
         <ChevronDown />
@@ -246,3 +352,5 @@ function regenerate(n: Note) {
     <RouterLink to="/library">필기에서 카드 만들기</RouterLink>
   </div>
 </template>
+
+<style lang="scss" scoped src="./LibraryView.scss"></style>

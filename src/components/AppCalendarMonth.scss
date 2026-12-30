@@ -1,0 +1,35 @@
+.month-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.month-title {
+  padding-inline: 4px;
+  font-size: 1.0625rem;
+  font-weight: 660;
+  gap: 4px;
+  color: var(--ink);
+  &[aria-expanded='true'] {
+    font-size: 0.9375rem;
+    color: var(--accent);
+    .lucide {
+      transform: rotate(180deg);
+    }
+  }
+}
+.month-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+  button {
+    padding-inline: 4px;
+  }
+  button:enabled:not([aria-pressed='true']) {
+    color: var(--ink);
+  }
+}
+.calendar-month button:disabled {
+  background: transparent;
+  color: var(--slate-9);
+}

@@ -1,0 +1,11 @@
+$ease: cubic-bezier(0.2, 0.75, 0.25, 1);
+$state: 160ms;
+$drag: 100ms;
+$sheet: 200ms;
+$turn: 280ms;
+
+@mixin transition($properties...) {
+  transition-property: $properties;
+  transition-duration: $state;
+  transition-timing-function: $ease;
+}

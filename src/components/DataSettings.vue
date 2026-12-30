@@ -53,7 +53,7 @@ async function apply(replace: boolean, reset = false) {
     }
     await restore(data, replace, revision)
     if (reset) credentials.session.clear()
-    app.tell(reset ? '데이터를 초기화했습니다.' : '백업을 복원했습니다.')
+    app.tell(reset ? '데이터를 초기화했습니다' : '백업을 복원했습니다')
   })
   if (ok) incoming.value = undefined
 }
@@ -62,8 +62,8 @@ async function persist() {
     persistent.value = await storage.persist()
     app.tell(
       persistent.value
-        ? '영구 저장을 허용했습니다.'
-        : '브라우저에서 영구 저장 요청을 허용하지 않았습니다.',
+        ? '영구 저장을 허용했습니다'
+        : '브라우저에서 영구 저장 요청을 허용하지 않았습니다',
       !persistent.value,
     )
   })
@@ -75,7 +75,7 @@ async function persist() {
     <div class="setting-row">
       <div>
         학습 데이터 백업
-        <small>사이트 데이터를 지우기 전에 원문이 포함된 JSON 백업을 안전한 곳에 보관하세요.</small>
+        <small>필기와 카드를 JSON으로 내보낼 수 있어요</small>
       </div>
       <div class="row">
         <button @click="app.perform(backup)"><Download />JSON 내보내기</button>
@@ -104,7 +104,7 @@ async function persist() {
     <div class="setting-row">
       <div>
         브라우저 저장소
-        <small>데이터는 현재 기기와 브라우저에 저장됩니다.</small>
+        <small>데이터는 브라우저에만 저장됩니다</small>
         <small v-if="capacity">{{ capacity }}</small>
       </div>
       <button v-if="available && !persistent" @click="persist">영구 저장 요청</button>

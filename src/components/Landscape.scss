@@ -1,0 +1,27 @@
+.landscape {
+  position: absolute;
+  z-index: -1;
+  bottom: 0;
+  right: 0;
+  width: 330px;
+  max-width: 100%;
+  height: auto;
+  mask-image: linear-gradient(to right, transparent, #000 22%);
+}
+.dark .landscape {
+  --indigo-11: var(--indigo-6);
+  --sun: var(--indigo-8);
+}
+
+@media (min-width: 640px) {
+  .landscape {
+    width: 62%;
+  }
+}
+
+@media (min-width: 1040px) {
+  .landscape {
+    width: 60%;
+    max-width: 620px;
+  }
+}

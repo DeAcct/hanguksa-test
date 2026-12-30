@@ -1,4 +1,4 @@
-import { day, shift, localTime, DAY } from './time'
+import { day, shift, DAY } from './time'
 import { requireCurrent, type Settings } from '../types/domain'
 
 const stamp = (ms: number) =>
@@ -8,15 +8,8 @@ const stamp = (ms: number) =>
     .replace(/\.\d+Z/, 'Z')
 const escapeText = (text: string) =>
   text.replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/[,;]/g, '\\$&')
-function utc(date: string, time: string, zone: string) {
-  const target = Date.parse(date + 'T' + time + ':00Z')
-  let guess = target
-  for (let i = 0; i < 3; i++)
-    guess += target - Date.parse(localTime(guess, zone).replace(' ', 'T') + ':00Z')
-  return guess
-}
 export function calendar(s: Settings, end: string, now = Date.now()) {
-  const start = day(now, s.timeZone)
+  const start = day(now)
   const days = (Date.parse(end) - Date.parse(start)) / DAY
   requireCurrent(
     Number.isInteger(days) && days >= 0 && days <= 3650,
@@ -30,7 +23,7 @@ export function calendar(s: Settings, end: string, now = Date.now()) {
   ]
   for (let i = 0; i <= days; i++) {
     const date = shift(start, i)
-    const at = utc(date, s.reminderTime, s.timeZone)
+    const at = Date.parse(date + 'T' + s.reminderTime)
     const title = escapeText('Recall 복습')
     lines.push(
       'BEGIN:VEVENT',
