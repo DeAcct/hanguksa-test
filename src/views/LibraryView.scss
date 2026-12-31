@@ -6,9 +6,44 @@
   background-color: var(--paper);
   top: 0;
   display: flex;
-  gap: 24px;
+  flex-wrap: wrap;
+  gap: 0 24px;
   margin: 28px 0 16px;
   border-bottom: 1px solid var(--border);
+}
+.generation {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 300px;
+  min-width: 0;
+  justify-content: flex-end;
+  [role='status'] {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    white-space: nowrap;
+  }
+  .donut {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke-width: 3;
+    transform: rotate(-90deg);
+
+  }
+  .filename {
+    color: var(--muted);
+    font-size: 0.875rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  button {
+    flex: none;
+    padding-inline: 4px;
+  }
 }
 .tabs a {
   display: flex;
@@ -31,7 +66,7 @@
   display: grid;
   gap: 24px;
 
-  h2 {
+  h3 {
     padding: 0 16px 8px;
     color: var(--muted);
     font-size: 0.9375rem;

@@ -34,7 +34,7 @@ const {
 </script>
 <template>
   <header class="page-head">
-    <h1>{{ studyModes[activity] }}</h1>
+    <h2>{{ studyModes[activity] }}</h2>
     <button @click="returnToList"><ArrowLeft />{{ card ? '학습 중단' : '공부방으로' }}</button>
   </header>
   <section class="study-room">
@@ -70,10 +70,10 @@ const {
     </template>
     <div v-else class="empty">
       <CheckCircle2 v-if="finished" /><Layers v-else />
-      <h2 v-if="finished">{{ finished }}장 학습을 마쳤어요</h2>
-      <h2 v-else-if="activity === 'weak'">아직 취약점 복습에 해당하는 카드가 없어요</h2>
-      <h2 v-else-if="activity === 'delayed'">지금 장기기억을 점검할 카드가 없어요</h2>
-      <h2 v-else>{{ status.heading }}</h2>
+      <h3 v-if="finished">{{ finished }}장 학습을 마쳤어요</h3>
+      <h3 v-else-if="activity === 'weak'">아직 취약점 복습에 해당하는 카드가 없어요</h3>
+      <h3 v-else-if="activity === 'delayed'">지금 장기기억을 점검할 카드가 없어요</h3>
+      <h3 v-else>{{ status.heading }}</h3>
       <p v-if="activity === 'general' && app.plan.queue.length">
         {{ app.plan.queue.length }}장을 더 복습할 수 있어요
       </p>

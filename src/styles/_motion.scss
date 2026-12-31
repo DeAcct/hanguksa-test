@@ -3,6 +3,7 @@ $state: 160ms;
 $drag: 100ms;
 $sheet: 200ms;
 $turn: 280ms;
+$loading: 1600ms;
 
 @mixin transition($properties...) {
   transition-property: $properties;

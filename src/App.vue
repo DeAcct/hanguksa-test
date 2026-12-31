@@ -73,6 +73,7 @@ function upgrade() {
 }
 </script>
 <template>
+  <h1 class="sr">Recall</h1>
   <aside class="sidebar">
     <RouterLink to="/" class="brand"
       ><img :src="base + 'mark.svg'" alt="" width="32" height="32" />Recall</RouterLink

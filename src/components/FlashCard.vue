@@ -43,7 +43,7 @@ function up(e: PointerEvent) {
     class="solution recall-form"
     @submit.prevent="answer.trim() && emit('reveal')"
   >
-    <h2 id="question">{{ card.question }}</h2>
+    <h3 id="question">{{ card.question }}</h3>
     <label
       >내 답
       <input
@@ -78,19 +78,19 @@ function up(e: PointerEvent) {
   <article v-else class="solution" aria-live="polite">
     <p>{{ card.question }}</p>
     <template v-if="typed">
-      <h3>내 답</h3>
+      <p class="answer-label">내 답</p>
       <p>{{ answer.trim() || '모르겠어요' }}</p>
       <small v-if="answer.trim()">{{
         normalize(answer) === normalize(card.answer)
           ? '정답과 일치해요'
           : '표현이 다르면 의미를 비교해 평가하세요'
       }}</small>
-      <h3>정답</h3>
+      <p class="answer-label">정답</p>
     </template>
-    <h2>{{ card.answer }}</h2>
-    <h3>해설</h3>
+    <h3>{{ card.answer }}</h3>
+    <h4>해설</h4>
     <p>{{ card.explanation }}</p>
-    <h3>필기 근거</h3>
+    <h4>필기 근거</h4>
     <blockquote>{{ card.evidence }}</blockquote>
   </article>
   <span class="sr" role="status">{{

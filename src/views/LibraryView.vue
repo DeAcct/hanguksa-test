@@ -160,7 +160,7 @@ function regenerate(n: Note) {
 </script>
 <template>
   <header class="page-head">
-    <h1>보관함</h1>
+    <h2>보관함</h2>
     <ImportControls />
   </header>
   <p v-if="app.syncError" class="warning sync-status">{{ app.syncError }}</p>
@@ -171,6 +171,33 @@ function regenerate(n: Note) {
     <RouterLink to="/library?view=cards" :class="{ chosen: cardsView }"
       ><Layers />카드 {{ cards.length }}</RouterLink
     >
+    <div v-if="app.progress" class="generation">
+      <span role="status">
+        <strong class="loading">카드 생성 중</strong>
+        <svg
+          class="donut"
+          viewBox="0 0 20 20"
+          role="progressbar"
+          aria-label="카드 생성 진행률"
+          :aria-valuemax="app.progress.total"
+          :aria-valuenow="app.progress.completed"
+          :aria-valuetext="`${app.progress.total}개 파일 중 ${app.progress.completed}개 완료`"
+        >
+          <circle cx="10" cy="10" r="8" stroke="var(--border)" />
+          <circle
+            cx="10"
+            cy="10"
+            r="8"
+            pathLength="100"
+            stroke="var(--action)"
+            stroke-dasharray="100"
+            :stroke-dashoffset="100 * (1 - app.progress.completed / app.progress.total)"
+          />
+        </svg>
+        <span class="filename" :title="app.progress.name">{{ app.progress.name }}</span>
+      </span>
+      <button class="text-action" @click="app.cancel"><Square aria-hidden="true" />중단</button>
+    </div>
   </div>
   <div
     v-if="!cardsView && app.studyNotes.length"
@@ -189,14 +216,10 @@ function regenerate(n: Note) {
       {{ option.label }}
     </button>
   </div>
-  <div v-if="app.generating" class="between banner" role="status">
-    <span>생성 중 {{ app.progress }}</span
-    ><button @click="app.cancel"><Square />중단</button>
-  </div>
   <template v-if="!cardsView">
     <div v-if="!app.studyNotes.length" class="empty">
       <FolderOpen />
-      <h2>아직 필기가 없어요</h2>
+      <h3>아직 필기가 없어요</h3>
       <p>필기 파일을 가져오거나 강의 폴더를 선택하세요</p>
     </div>
     <div v-else class="note-list" role="group" aria-label="필기 목록">
@@ -205,7 +228,7 @@ function regenerate(n: Note) {
       </p>
       <template v-for="group in visibleGroups" :key="group.id">
         <section :aria-label="group.title">
-          <h2 v-if="group.id !== 'ready' && noteFilter === 'all'">{{ group.title }}</h2>
+          <h3 v-if="group.id !== 'ready' && noteFilter === 'all'">{{ group.title }}</h3>
           <div
             v-if="group.id === 'ready'"
             class="between note-actions"
@@ -223,7 +246,9 @@ function regenerate(n: Note) {
               :disabled="app.generating || (key.present && !app.online)"
               @click="app.run(selected)"
             >
-              <Sparkles aria-hidden="true" />{{ resuming ? '이어서 생성' : '카드 생성' }}
+              <Sparkles aria-hidden="true" />
+              <span v-if="app.generating" class="loading">카드 생성 중</span>
+              <template v-else>{{ resuming ? '이어서 생성' : '카드 생성' }}</template>
             </button>
           </div>
           <div v-for="n in group.notes" :key="n.id" class="entry">
@@ -348,7 +373,7 @@ function regenerate(n: Note) {
   </template>
   <div v-else class="empty">
     <Layers />
-    <h2>아직 카드가 없어요</h2>
+    <h3>아직 카드가 없어요</h3>
     <RouterLink to="/library">필기에서 카드 만들기</RouterLink>
   </div>
 </template>

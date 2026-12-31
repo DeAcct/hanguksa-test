@@ -4,19 +4,24 @@ a {
 }
 h1,
 h2,
-h3 {
+h3,
+h4,
+.connection b,
+.answer-label {
   line-height: 1.32;
   letter-spacing: -0.025em;
   font-weight: 680;
   text-wrap: balance;
 }
-h1 {
+h2 {
   font-size: clamp(1.625rem, 1.2rem + 0.7vw, 2rem);
 }
-h2 {
+h3 {
   font-size: 1.25rem;
 }
-h3 {
+h4,
+.connection b,
+.answer-label {
   font-size: 1.0625rem;
 }
 strong {

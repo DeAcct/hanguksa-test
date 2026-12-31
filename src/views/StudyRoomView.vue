@@ -32,7 +32,7 @@ function begin() {
   <RouterView v-if="$route.matched.length > 1" :key="$route.fullPath" />
   <template v-else>
     <header class="page-head">
-      <h1>공부방</h1>
+      <h2>공부방</h2>
     </header>
     <form class="study-room study-options" @submit.prevent="begin">
       <fieldset>

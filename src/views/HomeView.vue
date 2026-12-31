@@ -39,29 +39,29 @@ const noNotes = computed(() => !app.studyNotes.length)
 </script>
 <template>
   <header class="page-head">
-    <h1>오늘의 학습</h1>
+    <h2>오늘의 학습</h2>
     <time class="date" :datetime="app.today"><CalendarDays />{{ date }}</time>
   </header>
   <section class="welcome" data-drawn>
     <Landscape />
     <div class="welcome-text">
       <template v-if="empty && noNotes">
-        <h2>첫 필기를 가져오세요</h2>
+        <h3>첫 필기를 가져오세요</h3>
         <p>강의 필기를 바탕으로 AI가 복습 카드를 만들어요</p>
         <ImportControls compact />
       </template>
       <template v-else-if="empty">
-        <h2>복습 카드를 만들어 보세요</h2>
+        <h3>복습 카드를 만들어 보세요</h3>
         <p>가져온 필기 {{ app.studyNotes.length }}개에서 출제 범위를 선택하세요</p>
         <RouterLink class="button primary" to="/library"><FileText />필기 확인하기</RouterLink>
       </template>
       <template v-else-if="app.plan.queue.length">
-        <h2>지금 {{ app.plan.queue.length }}장을 복습할 수 있어요</h2>
+        <h3>지금 {{ app.plan.queue.length }}장을 복습할 수 있어요</h3>
         <p>오늘 {{ app.plan.done }}번 복습했어요</p>
         <RouterLink class="button primary" to="/study-room"><Play />공부방으로 가기</RouterLink>
       </template>
       <template v-else>
-        <h2>{{ status.heading }}</h2>
+        <h3>{{ status.heading }}</h3>
         <p>{{ status.detail }}</p>
         <RouterLink class="button primary" :to="status.to">{{ status.action }}</RouterLink>
       </template>
@@ -80,7 +80,7 @@ const noNotes = computed(() => !app.studyNotes.length)
   <div class="home-columns">
     <section class="week">
       <div class="between">
-        <h2>최근 7일 학습량</h2>
+        <h3>최근 7일 학습량</h3>
         <span class="muted">총 {{ weekTotal }}회</span>
       </div>
       <WeeklyChart :days="week" :today="app.today" kind="복습" aria-label="날짜별 복습 횟수" />
@@ -89,7 +89,7 @@ const noNotes = computed(() => !app.studyNotes.length)
       <RouterLink class="connection" to="/settings?section=study">
         <CalendarClock />
         <div>
-          <h3>한국사능력검정시험</h3>
+          <b>한국사능력검정시험</b>
           <span>{{ app.settings.examDate.replaceAll('-', '. ') }}</span>
         </div>
         <strong>{{ dDay(app.days) }}</strong><ChevronRight />
@@ -101,7 +101,7 @@ const noNotes = computed(() => !app.studyNotes.length)
       >
         <FolderOpen />
         <div>
-          <h3>필기 폴더 연결</h3>
+          <b>필기 폴더 연결</b>
           <span>Obsidian 폴더를 선택하세요</span>
         </div>
         <ChevronRight />
@@ -109,7 +109,7 @@ const noNotes = computed(() => !app.studyNotes.length)
       <RouterLink v-else class="connection" to="/library">
         <FolderSync />
         <div>
-          <h3>필기 보관함</h3>
+          <b>필기 보관함</b>
           <span class="sync-status">{{ app.syncError || app.studyNotes.length + '개 필기' }}</span>
         </div>
         <ChevronRight />

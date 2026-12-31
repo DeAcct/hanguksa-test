@@ -39,15 +39,15 @@ const month = computed(() =>
 </script>
 <template>
   <header class="page-head">
-    <h1>학습 성과</h1>
+    <h2>학습 성과</h2>
   </header>
   <section class="record">
     <div>
-      <h2 v-if="stats.current">
+      <h3 v-if="stats.current">
         <strong>{{ stats.current }}</strong>일 연속 학습 중
-      </h2>
-      <h2 v-else-if="stats.studyDays">지금까지 {{ stats.studyDays }}일 학습했어요</h2>
-      <h2 v-else>첫 학습을 시작해 보세요</h2>
+      </h3>
+      <h3 v-else-if="stats.studyDays">지금까지 {{ stats.studyDays }}일 학습했어요</h3>
+      <h3 v-else>첫 학습을 시작해 보세요</h3>
       <p v-if="stats.first">첫 학습 {{ stats.first.replaceAll('-', '. ') }}</p>
       <p v-else>공부한 성과를 볼 수 있어요</p>
     </div>
@@ -80,7 +80,7 @@ const month = computed(() =>
       <section v-if="stats.byCategory.size">
         <div class="coverage">
           <div>
-            <h2>학습한 카드</h2>
+            <h3>학습한 카드</h3>
             <strong>{{ progress.learned.toLocaleString('ko-KR') }}<small>장</small></strong>
             <p class="muted">
               전체 {{ progress.total.toLocaleString('ko-KR') }}장 중
@@ -95,7 +95,7 @@ const month = computed(() =>
             <b>{{ progress.percent }}%</b>
           </div>
         </div>
-        <h2>시대별 진도</h2>
+        <h3>시대별 진도</h3>
         <div class="category" v-for="[name, group] in stats.byCategory" :key="name">
           <div class="between">
             <strong>{{ name }}</strong><span>{{ group.learned }} / {{ group.count }}장</span>
@@ -104,7 +104,7 @@ const month = computed(() =>
         </div>
       </section>
       <section class="review">
-        <h2>누적 학습 기록</h2>
+        <h3>누적 학습 기록</h3>
         <div class="between">
           <span>학습한 날</span><strong>{{ stats.studyDays }}일</strong>
         </div>
@@ -122,7 +122,7 @@ const month = computed(() =>
         </div>
       </section>
       <section class="review">
-        <h2>복습 기록</h2>
+        <h3>복습 기록</h3>
         <div class="between">
           <span>추정 기억 유지율</span><strong>{{ stats.retention }}</strong>
         </div>

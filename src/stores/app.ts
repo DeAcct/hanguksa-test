@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import type { RouteLocationRaw } from 'vue-router'
 import { computed, ref, shallowRef, watch, watchEffect } from 'vue'
 import { observeChanges, prefs, snapshot, write, type Data } from '../db'
 import {
@@ -17,6 +18,8 @@ import { remind } from '../services/notifications'
 import { statistics } from '../services/statistics'
 import { day, countdown } from '../services/time'
 import { useCredentials } from './credentials'
+
+type MessageAction = { label: string; to: RouteLocationRaw }
 
 export const useApp = defineStore('app', () => {
   const data = shallowRef<Data>({
@@ -48,13 +51,13 @@ export const useApp = defineStore('app', () => {
     online = ref(navigator.onLine),
     now = ref(Date.now()),
     busy = ref(false)
-  const messageAction = ref<{ label: string; to: string }>()
+  const messageAction = shallowRef<MessageAction>()
   const message = ref(''),
     error = ref(false),
     syncError = ref(''),
     syncing = ref(false)
   const credentials = useCredentials()
-  const progress = ref(''),
+  const progress = ref<{ name: string; completed: number; total: number }>(),
     generating = computed(() => !!progress.value)
   const today = computed(() => day(now.value))
   const days = computed(() => countdown(settings.value.examDate, today.value))
@@ -75,7 +78,7 @@ export const useApp = defineStore('app', () => {
   let timer = 0,
     version = 0
   let controller: AbortController | undefined
-  function tell(text: string, isError = false, action?: { label: string; to: string }) {
+  function tell(text: string, isError = false, action?: MessageAction) {
     clearTimeout(timer)
     messageAction.value = action
     message.value = text
@@ -146,7 +149,7 @@ export const useApp = defineStore('app', () => {
     if (credentials.present) return true
     tell('카드 생성에 Gemini API 키가 필요해요', true, {
       label: '설정으로',
-      to: '/settings?section=ai',
+      to: { path: '/settings', query: { section: 'ai' }, state: { returnTo: '/library' } },
     })
     return false
   }
@@ -160,9 +163,10 @@ export const useApp = defineStore('app', () => {
     try {
       for (const note of notes) {
         if (auto && (document.hidden || !settings.value.autoGenerateEnabled)) break
-        progress.value = complete + 1 + ' / ' + notes.length + '  ' + note.name
+        progress.value = { name: note.name, completed: complete, total: notes.length }
         count += await generate(note, credentials.session.read(), controller.signal, force, auto)
         complete++
+        progress.value.completed = complete
         await refresh()
       }
       tell(complete + '개 필기에서 카드 ' + count + '장을 확인했어요')
@@ -175,7 +179,7 @@ export const useApp = defineStore('app', () => {
       )
     } finally {
       controller = undefined
-      progress.value = ''
+      progress.value = undefined
       await refresh()
     }
   }

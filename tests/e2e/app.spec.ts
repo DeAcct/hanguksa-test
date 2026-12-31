@@ -17,10 +17,14 @@ async function setup(page: Page) {
 }
 async function keyEntry(page: Page) {
   await page.getByRole('link', { name: '설정', exact: true }).click()
+  await expect(page.getByRole('button', { name: '보관함으로 돌아가기' })).toHaveCount(0)
+  await confirmKey(page)
+  await page.getByRole('link', { name: '보관함', exact: true }).click()
+}
+async function confirmKey(page: Page) {
   await page.getByLabel('Gemini API 키', { exact: true }).fill(key)
   await page.getByRole('button', { name: '키 확인' }).click()
   await page.getByRole('button', { name: '키 삭제' }).waitFor()
-  await page.getByRole('link', { name: '보관함', exact: true }).click()
 }
 async function upload(page: Page) {
   await page.locator('input[accept*=".md"]').setInputFiles('tests/fixtures/lecture.md')
@@ -205,7 +209,12 @@ test('공부방과 주요 화면에서 좁은 너비에도 아이콘 크기를 �
     ['study-room/general', '일반 학습'],
   ] as const) {
     await page.goto('./#/' + path)
-    await expect(page.locator('h1')).toHaveText(heading)
+    await expect(page.locator('.page-head > h2')).toHaveText(heading)
+    await expect(page.locator('h1')).toHaveText(['Recall'])
+    await expect(page.getByRole('heading', { level: 1, name: 'Recall' })).toBeVisible()
+    if (path === 'settings') {
+      await expect(page.getByRole('heading', { level: 3, name: '학습 계획' })).toBeVisible()
+    }
     const icons = page.locator('main .lucide:visible, nav .lucide:visible')
     const sizes = () =>
       icons.evaluateAll((nodes) =>
@@ -268,7 +277,7 @@ test('직접 접근, 뒤로/앞으로 이동, 작은 화면, 테마와 새로고
   for (const route of ['library', 'settings', 'study-room', '', 'bad']) {
     await page.goto('./#/' + route)
     await page.reload()
-    await page.locator('h1').waitFor()
+    await page.locator('.page-head > h2').waitFor()
     await expect(page.locator('html')).toHaveClass('dark')
     for (const width of [360, 412, 768, 1440]) {
       await page.setViewportSize({ width, height: 850 })
@@ -363,7 +372,11 @@ test('파일에서 복습까지, 오프라인 유지와 백업', async ({ page, 
   await expect(page.getByLabel('Gemini API 키', { exact: true })).toBeVisible()
   await expect(toast).toHaveCount(0)
   expect(requests).toHaveLength(0)
-  await keyEntry(page)
+  const back = page.getByRole('button', { name: '보관함으로 돌아가기' })
+  await expect(back).toBeInViewport()
+  await confirmKey(page)
+  await back.click()
+  await expect(page).toHaveURL(/\/library$/)
   await page.getByRole('button', { name: '카드 생성' }).click()
   await expect(page.getByText('생성 완료 / 카드 2장')).toBeVisible()
   await page.locator('input[accept*=".md"]').setInputFiles({
@@ -558,6 +571,13 @@ test('다른 탭의 출제는 보호하고 도중에 닫힌 탭의 작업은 즉
   const waiting = page.waitForResponse((response) => response.status() === 503)
   await page.getByRole('button', { name: '카드 생성' }).click()
   await waiting
+  await expect(page.locator('.generation [role="status"]')).toHaveText('카드 생성 중한국사.md')
+  const progress = page.getByRole('progressbar', { name: '카드 생성 진행률' })
+  await expect(progress).toHaveAttribute('aria-valuenow', '0')
+  await expect(progress).toHaveAttribute('aria-valuemax', '1')
+  await expect(progress).toHaveCSS('animation-name', 'none')
+  await expect(page.getByRole('button', { name: '카드 생성 중' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: '중단', exact: true })).toBeEnabled()
   const other = await context.newPage()
   await setup(other)
   await keyEntry(other)
@@ -639,7 +659,7 @@ test('학습 방법과 카드 범위를 조합하고 평가를 취소한다', as
   await expect(page.getByText('지금 장기기억을 점검할 카드가 없어요')).toBeVisible()
   await page.clock.setFixedTime(new Date(Date.now() + 7 * 86400000))
   await page.reload()
-  await expect(page.locator('h1')).toHaveText('장기기억 점검')
+  await expect(page.locator('.page-head > h2')).toHaveText('장기기억 점검')
   await input.fill('온조')
   await click('정답 확인')
   await expect(page.getByText('온조', { exact: true })).toBeVisible()

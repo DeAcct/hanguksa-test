@@ -8,6 +8,7 @@ import { notify, permission } from '../services/notifications'
 import { calendar } from '../services/calendar'
 import { download } from '../services/backup'
 import AppDatePicker from '../components/AppDatePicker.vue'
+import AppBackButton from '../components/AppBackButton.vue'
 import AppTimePicker from '../components/AppTimePicker.vue'
 import DataSettings from '../components/DataSettings.vue'
 import SettingSwitch from '../components/SettingSwitch.vue'
@@ -35,7 +36,7 @@ const states = {
   unsupported: '지원하지 않는 브라우저',
 }
 onMounted(() => {
-  if (route.query.section === 'ai' || route.query.section === 'study')
+  if (route.query.section === 'study')
     document.getElementById(route.query.section)?.scrollIntoView()
 })
 watch(
@@ -61,7 +62,7 @@ function setKey() {
   try {
     keys.session.set(api.value)
     api.value = ''
-    app.tell('키 형식을 확인했어요\n인증은 카드 생성 시 확인해요')
+    app.tell('키 형식을 확인했어요')
   } catch (e) {
     app.tell(app.failure(e), true)
   }
@@ -91,11 +92,14 @@ function ics() {
 }
 </script>
 <template>
-  <header class="page-head"><h1>설정</h1></header>
+  <header class="page-head settings-head">
+    <AppBackButton :key="route.fullPath" />
+    <h2>설정</h2>
+  </header>
   <div class="settings">
     <section class="setting" id="ai">
       <div class="between">
-        <h2>Gemini API 키(BYOK)</h2>
+        <h3>Gemini API 키(BYOK)</h3>
         <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">
           키 발급 <ExternalLink />
         </a>
@@ -123,7 +127,7 @@ function ics() {
       <Notice />
     </section>
     <section class="setting">
-      <h2>필기 폴더</h2>
+      <h3>필기 폴더</h3>
       <div class="setting-row">
         <div>
           연결된 폴더
@@ -159,7 +163,7 @@ function ics() {
       </SettingSwitch>
     </section>
     <form class="setting" id="study" @submit.prevent="saveStudy">
-      <h2>학습 계획</h2>
+      <h3>학습 계획</h3>
       <label class="setting-row">
         하루 신규 카드
         <input type="number" v-model.number="dailyNew" min="0" max="5000" required />
@@ -179,7 +183,7 @@ function ics() {
       <button class="primary">학습 계획 저장</button>
     </form>
     <section class="setting setting-row">
-      <h2>테마</h2>
+      <h3>테마</h3>
       <div class="row">
         <button
           v-for="[value, label, icon] in themes"
@@ -192,7 +196,7 @@ function ics() {
       </div>
     </section>
     <section class="setting">
-      <h2>복습 알림</h2>
+      <h3>복습 알림</h3>
       <div class="setting-row">
         <div>
           브라우저 알림
@@ -221,7 +225,7 @@ function ics() {
       </div>
     </section>
     <section class="setting">
-      <h2>복습 캘린더</h2>
+      <h3>복습 캘린더</h3>
       <div class="setting-row">
         <label for="calendar-end">캘린더 종료일</label>
         <div class="row">

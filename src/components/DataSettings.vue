@@ -71,7 +71,7 @@ async function persist() {
 </script>
 <template>
   <section class="setting">
-    <h2>백업과 저장소</h2>
+    <h3>백업과 저장소</h3>
     <div class="setting-row">
       <div>
         학습 데이터 백업
@@ -84,7 +84,7 @@ async function persist() {
       </div>
     </div>
     <div v-if="incoming" class="editor">
-      <h3>복원할 데이터</h3>
+      <h4>복원할 데이터</h4>
       <p>
         필기 {{ incoming.notes.filter(isStudyNote).length }}개 / 카드 {{ incoming.cards.length }}장
         / 평가 기록 {{ incoming.reviews.length }}건
