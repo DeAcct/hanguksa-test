@@ -163,7 +163,7 @@ function regenerate(n: Note) {
     <h1>보관함</h1>
     <ImportControls />
   </header>
-  <p v-if="app.syncError" class="warning">{{ app.syncError }}</p>
+  <p v-if="app.syncError" class="warning sync-status">{{ app.syncError }}</p>
   <div class="tabs">
     <RouterLink to="/library" :class="{ chosen: !cardsView }"
       ><FileText />필기 {{ app.studyNotes.length }}</RouterLink
@@ -196,12 +196,12 @@ function regenerate(n: Note) {
   <template v-if="!cardsView">
     <div v-if="!app.studyNotes.length" class="empty">
       <FolderOpen />
-      <h2>아직 필기가 없습니다</h2>
-      <p>필기 파일을 가져오거나 강의 폴더를 선택하세요.</p>
+      <h2>아직 필기가 없어요</h2>
+      <p>필기 파일을 가져오거나 강의 폴더를 선택하세요</p>
     </div>
     <div v-else class="note-list" role="group" aria-label="필기 목록">
       <p v-if="!visibleGroups.length" class="empty" role="status">
-        이 상태에 해당하는 필기가 없어요.
+        이 상태에 해당하는 필기가 없어요
       </p>
       <template v-for="group in visibleGroups" :key="group.id">
         <section :aria-label="group.title">
@@ -252,7 +252,7 @@ function regenerate(n: Note) {
             <div v-if="open === n.id" class="editor">
               <p v-if="n.generatedAt">최근 생성 {{ localTime(n.generatedAt) }}</p>
               <p class="original" tabindex="0">
-                {{ n.normalizedContent || '출제할 본문이 없습니다.' }}
+                {{ n.normalizedContent || '출제할 본문이 없어요' }}
               </p>
               <button
                 v-if="
@@ -325,7 +325,7 @@ function regenerate(n: Note) {
         <SlidersHorizontal aria-hidden="true" />
       </button>
     </div>
-    <p v-if="!results.length">조건에 맞는 카드가 없습니다. 필터나 검색어를 바꿔 보세요.</p>
+    <p v-if="!results.length">조건에 맞는 카드가 없어요<br />필터나 검색어를 바꿔 보세요</p>
     <div v-for="c in results" :key="c.id" class="entry">
       <button
         class="entry-button"
@@ -348,7 +348,7 @@ function regenerate(n: Note) {
   </template>
   <div v-else class="empty">
     <Layers />
-    <h2>아직 카드가 없습니다</h2>
+    <h2>아직 카드가 없어요</h2>
     <RouterLink to="/library">필기에서 카드 만들기</RouterLink>
   </div>
 </template>

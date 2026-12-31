@@ -61,7 +61,7 @@ function setKey() {
   try {
     keys.session.set(api.value)
     api.value = ''
-    app.tell('키 형식을 확인했습니다. 인증은 카드 생성 시 확인합니다.')
+    app.tell('키 형식을 확인했어요\n인증은 카드 생성 시 확인해요')
   } catch (e) {
     app.tell(app.failure(e), true)
   }
@@ -70,7 +70,7 @@ function clear() {
   app.cancel()
   keys.session.clear()
   api.value = ''
-  app.tell('키를 삭제했습니다.')
+  app.tell('키를 삭제했어요')
 }
 function saveStudy() {
   void app.update({
@@ -103,7 +103,7 @@ function ics() {
       <form class="setting-row" @submit.prevent="setKey">
         <label for="api-key">
           개인 API 키
-          <small>카드 생성에 쓰이며 새로고침 시 초기화됩니다.</small>
+          <small>카드 생성에 쓰이며 새로고침 시 초기화돼요</small>
         </label>
         <div class="row key-controls">
           <input
@@ -114,7 +114,7 @@ function ics() {
             required
             autocomplete="off"
             spellcheck="false"
-            :placeholder="keys.present ? '키가 입력되어 있습니다' : '개인 API 키 입력'"
+            :placeholder="keys.present ? '키가 입력되어 있어요' : '개인 API 키 입력'"
           />
           <button class="primary">{{ keys.present ? '키 변경' : '키 확인' }}</button>
           <button type="button" v-if="keys.present" @click="clear">키 삭제</button>
@@ -128,7 +128,7 @@ function ics() {
         <div>
           연결된 폴더
           <small>{{
-            app.settings.folderHandle?.name ?? '폴더를 연결하면 변경사항이 자동으로 반영됩니다'
+            app.settings.folderHandle?.name ?? '폴더를 연결하면 변경사항이 자동으로 반영돼요'
           }}</small>
         </div>
         <div class="row">
@@ -155,7 +155,7 @@ function ics() {
         :checked="app.settings.autoGenerateEnabled"
         @change="app.update({ autoGenerateEnabled: $event })"
       >
-        앱이 열려 있고 API 키가 있다면 자동으로 카드를 만듭니다.
+        앱이 열려 있고 API 키가 있다면 자동으로 카드를 만들어요
       </SettingSwitch>
     </section>
     <form class="setting" id="study" @submit.prevent="saveStudy">
@@ -207,7 +207,7 @@ function ics() {
         :checked="allowed === 'granted' && app.settings.reminderEnabled"
         @change="app.update({ reminderEnabled: $event })"
       >
-        앱이 닫혀 있거나 백그라운드에 있으면 제시간에 알림이 오지 않을 수 있습니다.
+        앱이 닫혀 있거나 백그라운드에 있으면 제시간에 알림이 오지 않을 수 있어요
       </SettingSwitch>
       <div class="setting-row">
         <label for="reminder-time">알림 시각</label>

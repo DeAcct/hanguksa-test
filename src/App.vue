@@ -45,7 +45,7 @@ onMounted(async () => {
       sw.addEventListener('message', (e) => {
         if (e.data === 'study-room' || e.data === 'review') void router.push('/study-room')
         if (e.data === 'cache-error')
-          app.tell('오프라인 파일이 누락되었습니다. 연결 후 새로고침하세요.', true)
+          app.tell('오프라인 파일이 누락됐어요\n연결 후 새로고침하세요', true)
       })
       const reg = await sw.register(base + 'sw.js', { scope: base })
       if (reg.waiting) update.value = reg.waiting
@@ -63,7 +63,7 @@ onMounted(async () => {
       if (reg.active?.state === 'activated') verify()
       else reg.active?.addEventListener('statechange', verify, { once: true })
     } catch {
-      app.tell('오프라인 파일을 설치하지 못했습니다. 연결을 확인하고 새로고침하세요.', true)
+      app.tell('오프라인 파일을 설치하지 못했어요\n연결을 확인하고 새로고침하세요', true)
     }
   }
 })
@@ -85,14 +85,14 @@ function upgrade() {
   </aside>
   <main ref="main" tabindex="-1">
     <div v-if="update" class="row banner">
-      새 버전이 있습니다. 업데이트하면 키를 다시 입력해야 합니다.
+      <span>새 버전이 있어요<br />업데이트하면 키를 다시 입력해야 해요</span>
       <button :disabled="app.busy || app.generating" @click="upgrade">업데이트</button>
     </div>
     <p v-if="!app.online" class="banner">
-      <CloudOff /> 오프라인에서도 기존 카드를 복습할 수 있습니다.
+      <CloudOff /> 오프라인에서도 기존 카드를 복습할 수 있어요
     </p>
     <RouterView v-if="app.ready" />
-    <p v-else-if="!app.error" role="status">학습 기록을 불러오는 중입니다.</p>
+    <p v-else-if="!app.error" role="status">학습 기록을 불러오는 중이에요</p>
     <button v-else @click="reload">다시 불러오기</button>
   </main>
   <div v-if="app.message" class="toast" :role="app.error ? 'alert' : 'status'">

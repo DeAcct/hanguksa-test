@@ -62,7 +62,7 @@ export async function backup() {
 }
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 function check(value: unknown): asserts value {
-  requireCurrent(value, '백업에 잘못된 참조, 중복 또는 상태 불일치가 있습니다.')
+  requireCurrent(value, '백업에 잘못된 참조, 중복 또는 상태 불일치가 있어요')
 }
 function ids(items: { id: string }[]) {
   const set = new Set(items.map((i) => i.id))
@@ -71,7 +71,7 @@ function ids(items: { id: string }[]) {
 }
 export async function validateBackup(raw: unknown) {
   const result = format.safeParse(raw)
-  requireCurrent(result.success, '백업 형식, 일정 상태 또는 버전이 맞지 않습니다.')
+  requireCurrent(result.success, '백업 형식, 일정 상태 또는 버전이 맞지 않아요')
   const data = result.data
   const notes = ids(data.notes),
     cards = ids(data.cards)
@@ -129,12 +129,12 @@ export async function validateBackup(raw: unknown) {
   return data
 }
 export async function readBackup(file: File) {
-  requireCurrent(file.size <= 50 * 1024 * 1024, '50MB 이하의 JSON 백업을 선택하세요.')
+  requireCurrent(file.size <= 50 * 1024 * 1024, '50MB 이하의 JSON 백업을 선택하세요')
   let raw: unknown
   try {
     raw = JSON.parse(await file.text())
   } catch {
-    throw new UserError('올바른 JSON 파일이 아닙니다.')
+    throw new UserError('올바른 JSON 파일이 아니에요')
   }
   return validateBackup(raw)
 }
@@ -168,7 +168,7 @@ export async function restore(data: Backup | null, replace: boolean, expectedRev
   if (!replace && data)
     requireCurrent(
       !conflicts(local, data),
-      '이력 충돌이 있어 병합할 수 없습니다. 기존 데이터와 전체 교체 중 선택하세요.',
+      '이력 충돌이 있어 병합할 수 없어요\n기존 데이터와 전체 교체 중 선택하세요',
     )
   return write(async (tx) => {
     const settings = await prefs(tx)

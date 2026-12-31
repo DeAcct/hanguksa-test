@@ -162,7 +162,7 @@ export const defaults: Preferences = {
 export class UserError extends Error {}
 export function requireCurrent(
   ok: unknown,
-  message = '다른 작업에서 데이터가 바뀌었습니다. 새로 확인한 뒤 다시 시도하세요.',
+  message = '다른 작업에서 데이터가 바뀌었어요\n새로 확인한 뒤 다시 시도하세요',
 ): asserts ok {
   if (!ok) throw new UserError(message)
 }

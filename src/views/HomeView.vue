@@ -28,7 +28,6 @@ const date = computed(() =>
     dateStyle: 'full',
   }),
 )
-const required = computed(() => Math.ceil(app.plan.fresh / Math.max(1, app.days)))
 const items = computed(() => [
   { icon: Layers, label: '복습 가능', value: app.plan.queue.length },
   { icon: Clock3, label: '오늘 예정', value: app.plan.later },
@@ -48,17 +47,17 @@ const noNotes = computed(() => !app.studyNotes.length)
     <div class="welcome-text">
       <template v-if="empty && noNotes">
         <h2>첫 필기를 가져오세요</h2>
-        <p>강의 필기를 바탕으로 AI가 복습 카드를 만들어요.</p>
+        <p>강의 필기를 바탕으로 AI가 복습 카드를 만들어요</p>
         <ImportControls compact />
       </template>
       <template v-else-if="empty">
         <h2>복습 카드를 만들어 보세요</h2>
-        <p>가져온 필기 {{ app.studyNotes.length }}개에서 출제 범위를 선택하세요.</p>
+        <p>가져온 필기 {{ app.studyNotes.length }}개에서 출제 범위를 선택하세요</p>
         <RouterLink class="button primary" to="/library"><FileText />필기 확인하기</RouterLink>
       </template>
       <template v-else-if="app.plan.queue.length">
         <h2>지금 {{ app.plan.queue.length }}장을 복습할 수 있어요</h2>
-        <p>오늘 {{ app.plan.done }}번 복습했습니다.</p>
+        <p>오늘 {{ app.plan.done }}번 복습했어요</p>
         <RouterLink class="button primary" to="/study-room"><Play />공부방으로 가기</RouterLink>
       </template>
       <template v-else>
@@ -75,7 +74,7 @@ const noNotes = computed(() => !app.studyNotes.length)
     </div>
   </div>
   <p class="warning" v-if="app.plan.limited && app.plan.queue.length">
-    일일 제한으로 {{ app.plan.limited }}장이 남아 있습니다.
+    일일 제한으로 {{ app.plan.limited }}장이 남아 있어요
     <RouterLink to="/settings">학습량 조정</RouterLink>
   </p>
   <div class="home-columns">
@@ -96,7 +95,7 @@ const noNotes = computed(() => !app.studyNotes.length)
           >
         </li>
       </ol>
-      <p v-if="!weekTotal" class="week-empty-text">아직 복습 기록이 없습니다.</p>
+      <p v-if="!weekTotal" class="week-empty-text">아직 복습 기록이 없어요</p>
     </section>
     <div class="connections">
       <RouterLink class="connection" to="/settings?section=study">
@@ -107,12 +106,6 @@ const noNotes = computed(() => !app.studyNotes.length)
         </div>
         <strong>{{ dDay(app.days) }}</strong><ChevronRight />
       </RouterLink>
-      <p
-        v-if="required && app.days > 0"
-        :class="{ warning: required > app.settings.dailyNewCardLimit }"
-      >
-        신규 {{ app.plan.fresh }}장을 마치려면 하루 {{ required }}장이 필요합니다.
-      </p>
       <button
         v-if="!app.settings.folderHandle && app.canPick"
         class="connection"
@@ -129,7 +122,7 @@ const noNotes = computed(() => !app.studyNotes.length)
         <FolderSync />
         <div>
           <h3>필기 보관함</h3>
-          <span>{{ app.syncError || app.studyNotes.length + '개 필기' }}</span>
+          <span class="sync-status">{{ app.syncError || app.studyNotes.length + '개 필기' }}</span>
         </div>
         <ChevronRight />
       </RouterLink>

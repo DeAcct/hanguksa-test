@@ -4,10 +4,10 @@ import { localTime } from './time'
 export const permission = (): NotificationPermission | 'unsupported' =>
   typeof Notification === 'undefined' ? 'unsupported' : Notification.permission
 export async function notify() {
-  requireCurrent(permission() === 'granted', '브라우저 설정에서 알림을 허용하세요.')
+  requireCurrent(permission() === 'granted', '브라우저 설정에서 알림을 허용하세요')
   const reg = await navigator.serviceWorker?.getRegistration()
   const options = {
-    body: '오늘 복습할 카드를 확인하세요.',
+    body: '오늘 복습할 카드를 확인하세요',
     tag: 'recall-review',
     icon: import.meta.env.BASE_URL + 'icons/icon-192.png',
   }

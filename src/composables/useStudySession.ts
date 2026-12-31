@@ -12,14 +12,14 @@ export function useStudyStatus() {
     if (app.plan.limited)
       return {
         heading: heading || '오늘의 학습 한도에 도달했어요',
-        detail: `일일 제한으로 ${app.plan.limited}장이 남아 있어요.`,
+        detail: `일일 제한으로 ${app.plan.limited}장이 남아 있어요`,
         action: '학습량 조정하기',
         to: '/settings?section=study',
       }
     if (app.plan.next)
       return {
         heading: heading || '다음 복습을 기다리는 중이에요',
-        detail: `다음 복습은 ${reviewTime(app.plan.next, app.now)}예요.`,
+        detail: `다음 복습은 ${reviewTime(app.plan.next, app.now)}예요`,
         action: '집중 암기 연습하기',
         to: '/study-room/focus',
       }
@@ -27,13 +27,13 @@ export function useStudyStatus() {
     if (flagged)
       return {
         heading: heading || '검토할 카드가 있어요',
-        detail: `카드 ${flagged}장을 검토하고 승인하면 복습할 수 있어요.`,
+        detail: `카드 ${flagged}장을 검토하고 승인하면 복습할 수 있어요`,
         action: '카드 검토하기',
         to: '/library?view=cards',
       }
     return {
       heading: heading || '복습 카드를 만들어 보세요',
-      detail: '보관함에서 필기를 선택해 복습 카드를 만들 수 있어요.',
+      detail: '보관함에서 필기를 선택해 복습 카드를 만들 수 있어요',
       action: '필기 보관함 열기',
       to: '/library',
     }
@@ -106,7 +106,7 @@ export function useStudySession(activity: StudyActivity, typed: boolean) {
   async function revert() {
     const review = last.value
     if (!review || app.busy) return
-    if (await app.perform(() => undo(review.id), '마지막 평가를 취소했습니다.')) {
+    if (await app.perform(() => undo(review.id), '마지막 평가를 취소했어요')) {
       remaining.value.unshift(review.cardId)
       last.value = undefined
       finished.value--

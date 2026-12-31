@@ -20,7 +20,7 @@ async function save(archive = false) {
   const c = archive
     ? { ...props.card, archived: !props.card.archived }
     : { ...draft.value, userEdited: true, needsReview: false }
-  if (await app.perform(() => saveCard(c), '카드를 저장했습니다.')) emit('close')
+  if (await app.perform(() => saveCard(c), '카드를 저장했어요')) emit('close')
 }
 </script>
 <template>
@@ -45,10 +45,10 @@ async function save(archive = false) {
             v-if="['missing', 'denied'].includes(source(s.noteId)?.sourceStatus ?? '')"
             class="warning"
           >
-            현재 원본에 접근할 수 없습니다.
+            현재 원본에 접근할 수 없어요
           </p>
           <p v-if="s.contentHash !== source(s.noteId)?.contentHash" class="warning">
-            필기가 바뀌었습니다. 근거를 다시 확인하세요.
+            필기가 바뀌었으니 근거를 다시 확인하세요
           </p>
           <blockquote>{{ s.evidence }}</blockquote>
           <p class="original" tabindex="0">{{ source(s.noteId)?.normalizedContent }}</p>

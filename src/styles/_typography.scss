@@ -31,6 +31,9 @@ small {
 small {
   font-size: 0.9375rem;
 }
+.sync-status {
+  white-space: pre-line;
+}
 .warning {
   color: var(--amber-11);
 }

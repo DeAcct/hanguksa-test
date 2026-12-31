@@ -13,7 +13,7 @@ export function calendar(s: Settings, end: string, now = Date.now()) {
   const days = (Date.parse(end) - Date.parse(start)) / DAY
   requireCurrent(
     Number.isInteger(days) && days >= 0 && days <= 3650,
-    '오늘부터 10년 이내의 종료일을 선택하세요.',
+    '오늘부터 10년 이내의 종료일을 선택하세요',
   )
   const lines = [
     'BEGIN:VCALENDAR',

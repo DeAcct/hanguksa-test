@@ -62,7 +62,7 @@ const payloadSchema = z.strictObject({
 export async function validateResponse(value: unknown, source: string) {
   const result = envelope.safeParse(value)
   if (!result.success)
-    throw new UserError('응답이 차단되거나 잘렸습니다. 필기 범위와 출력 한도를 확인하세요.')
+    throw new UserError('응답이 차단되거나 잘렸어요\n필기 범위와 출력 한도를 확인하세요')
   const text = result.data.candidates[0]!.content.parts.filter((p) => !p.thought)
     .map((p) => p.text ?? '')
     .join('')
@@ -70,11 +70,11 @@ export async function validateResponse(value: unknown, source: string) {
   try {
     data = JSON.parse(text)
   } catch {
-    throw new UserError('응답 JSON이 불완전합니다. 다시 생성하세요.')
+    throw new UserError('응답 JSON이 불완전해요\n다시 생성하세요')
   }
   const checked = payloadSchema.safeParse(data)
   if (!checked.success)
-    throw new UserError('카드 형식이 맞지 않습니다. 필기를 확인하고 다시 생성하세요.')
+    throw new UserError('카드 형식이 맞지 않아요\n필기를 확인하고 다시 생성하세요')
   const seen = new Set<string>()
   const cards = []
   for (const c of checked.data.cards) {
@@ -107,7 +107,7 @@ export function wait(ms: number, signal: AbortSignal) {
   })
 }
 const networkError =
-  'Google에 연결할 수 없습니다. 인터넷 연결과 브라우저의 CORS 차단 여부를 확인하세요.'
+  'Google에 연결할 수 없어요\n인터넷 연결과 브라우저의 CORS 차단 여부를 확인하세요'
 export async function generatePart(source: string, key: string, signal: AbortSignal, job: Job) {
   const body = JSON.stringify({
     systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
@@ -122,7 +122,7 @@ export async function generatePart(source: string, key: string, signal: AbortSig
   let url = endpoint(PRIMARY_MODEL)
   for (let retry = 0; ; retry++) {
     signal.throwIfAborted()
-    if (!navigator.onLine) throw new UserError('오프라인입니다. 연결 후 다시 생성하세요.')
+    if (!navigator.onLine) throw new UserError('오프라인이에요\n연결 후 다시 생성하세요')
     job.attempts++
     let res: Response | undefined
     try {
@@ -149,13 +149,13 @@ export async function generatePart(source: string, key: string, signal: AbortSig
       if (retry === 3 || delay > 120000) {
         if (res?.status === 503)
           throw new UserError(
-            'Gemini 서비스를 일시적으로 사용할 수 없습니다(HTTP 503). 잠시 후 다시 생성하세요.',
+            'Gemini 서비스를 일시적으로 사용할 수 없어요(HTTP 503)\n잠시 후 다시 생성하세요',
           )
         throw new UserError(
           quota
-            ? '요청 한도를 초과했습니다. 할당량을 확인하고 나중에 다시 시도하세요.'
+            ? '요청 한도를 초과했어요\n할당량을 확인하고 나중에 다시 시도하세요'
             : res
-              ? 'Google 서버 오류입니다. 잠시 후 다시 시도하세요.'
+              ? 'Google 서버 오류예요\n잠시 후 다시 시도하세요'
               : networkError,
         )
       }
@@ -164,9 +164,9 @@ export async function generatePart(source: string, key: string, signal: AbortSig
       continue
     }
     if ([401, 403].includes(res.status))
-      throw new UserError('API 키와 모델 접근 권한을 확인하세요.')
-    if (res.status === 400) throw new UserError('Gemini가 요청을 거부했습니다. API 키를 확인하세요.')
-    if (!res.ok) throw new UserError('Gemini 요청이 실패했습니다. HTTP ' + res.status)
+      throw new UserError('API 키와 모델 접근 권한을 확인하세요')
+    if (res.status === 400) throw new UserError('Gemini가 요청을 거부했어요\nAPI 키를 확인하세요')
+    if (!res.ok) throw new UserError('Gemini 요청이 실패했어요(HTTP ' + res.status + ')')
     const data: unknown = await res.json().catch(() => null)
     const measured = usage(data)
     if (measured) {

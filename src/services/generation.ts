@@ -24,7 +24,7 @@ export function pending(n: Note) {
 type Output = Awaited<ReturnType<typeof generatePart>>[number]
 const expired = (j: Job) => Date.now() - j.heartbeat > 300000
 const generationLock = 'recall-generation'
-const inProgress = '다른 탭에서 카드를 생성 중입니다.'
+const inProgress = '다른 탭에서 카드를 생성 중이에요'
 
 // The browser releases a Web Lock on tab closure, even when no cleanup handler ran.
 export async function recoverInterrupted(jobs: StoredJob[]) {
@@ -146,7 +146,7 @@ export async function generate(
   force = false,
   auto = false,
 ) {
-  requireCurrent(key, '설정에서 Gemini API 키를 입력하세요.')
+  requireCurrent(key, '설정에서 Gemini API 키를 입력하세요')
   const start = () => generateNote(note, key, signal, force, auto)
   if (!navigator.locks) return start()
   return navigator.locks.request(generationLock, { ifAvailable: true }, (lock) => {
@@ -253,13 +253,13 @@ export async function saveCard(c: Card) {
     ...c,
     fingerprint: await fingerprint(c.question, c.answer),
   })
-  requireCurrent(candidate.success, '질문과 정답, 해설, 근거의 내용과 길이를 확인하세요.')
+  requireCurrent(candidate.success, '질문과 정답, 해설, 근거의 내용과 길이를 확인하세요')
   return write(async (tx) => {
     const store = tx.objectStore('cards')
     const prev = await store.get(c.id)
     requireCurrent(prev && prev.updatedAt === c.updatedAt)
     const dup = await store.index('fingerprint').get(candidate.data.fingerprint)
-    requireCurrent(!dup || dup.id === prev.id, '같은 질문과 정답의 카드가 이미 있습니다.')
+    requireCurrent(!dup || dup.id === prev.id, '같은 질문과 정답의 카드가 이미 있어요')
     await store.put({ ...candidate.data, updatedAt: revision(prev.updatedAt) })
   })
 }

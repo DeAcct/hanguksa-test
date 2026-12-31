@@ -1,30 +1,95 @@
-@use 'home/metrics';
 .record {
+  display: grid;
+  align-items: center;
+  gap: 20px;
   background: var(--wash);
   border-radius: 16px;
-  padding: clamp(18px, 3vw, 32px);
-  gap: 18px;
-  .lucide {
-    width: 36px;
-    height: 36px;
-    color: var(--accent);
-  }
+  padding: clamp(16px, 3vw, 32px);
   h2 {
-    font-size: clamp(1.3rem, 3vw, 1.75rem);
     color: var(--indigo-12);
+    font-size: 1.25rem;
+  }
+  strong {
+    color: var(--accent);
+    font-size: 2.625rem;
+    line-height: 1.1;
+    font-weight: 720;
   }
   p {
-    margin-top: 4px;
-    color: var(--accent);
+    margin-top: 6px;
+    font-size: 0.875rem;
+    color: var(--muted);
   }
-  .button {
-    margin-left: auto;
+  @media (min-width: 680px) {
+    grid-template-columns: 1fr 1.5fr;
+    .button {
+      justify-self: start;
+    }
   }
 }
-.record-details {
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  padding: 0;
+  text-align: center;
+  list-style: none;
+  font-size: 0.875rem;
+  color: var(--muted);
+  span {
+    display: grid;
+    place-items: center;
+    width: min(100%, 36px);
+    aspect-ratio: 1;
+    margin: 6px auto 0;
+    border-radius: 50%;
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .today span {
+    box-shadow: inset 0 0 0 2px var(--action);
+  }
+  .studied span {
+    background: var(--action);
+    color: white;
+  }
+  .today.studied span {
+    outline: 1px solid var(--action);
+    outline-offset: 2px;
+  }
+}
+.coverage {
   display: flex;
-  flex-direction: column;
-  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 28px;
+  strong {
+    font-size: 2.375rem;
+    line-height: 1.25;
+  }
+  small {
+    font-size: 1.125rem;
+    color: inherit;
+    margin-left: 4px;
+  }
+}
+.ring {
+  flex: none;
+  width: clamp(88px, 24vw, 112px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: conic-gradient(var(--action) var(--progress), var(--slate-4) 0);
+  b {
+    display: grid;
+    place-items: center;
+    width: 80%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--paper);
+    font-size: 1.25rem;
+  }
 }
 .columns {
   display: grid;

@@ -85,10 +85,10 @@ export const useApp = defineStore('app', () => {
   function failure(e: unknown) {
     if (e instanceof UserError) return e.message
     if (e instanceof DOMException && e.name === 'QuotaExceededError')
-      return '저장 공간이 부족합니다. 백업 후 여유 공간을 확보하세요.'
+      return '저장 공간이 부족해요\n백업 후 여유 공간을 확보하세요'
     if (e instanceof DOMException && e.name === 'NotAllowedError')
-      return '접근 권한이 없습니다. 브라우저 설정을 확인하거나 직접 가져오세요.'
-    return '작업을 완료하지 못했습니다. 파일 형식과 브라우저 저장 권한을 확인하세요.'
+      return '접근 권한이 없어요\n브라우저 설정을 확인하거나 직접 가져오세요'
+    return '작업을 완료하지 못했어요\n파일 형식과 브라우저 저장 권한을 확인하세요'
   }
   async function refresh() {
     const v = ++version
@@ -128,7 +128,7 @@ export const useApp = defineStore('app', () => {
             ]),
           ),
         )
-        requireCurrent(parsed.success, '학습량과 날짜 설정을 확인하세요.')
+        requireCurrent(parsed.success, '학습량과 날짜 설정을 확인하세요')
         await tx.objectStore('settings').put({ ...latest, ...parsed.data })
       }),
     )
@@ -139,12 +139,12 @@ export const useApp = defineStore('app', () => {
         files.map((file) => ({ path: file.webkitRelativePath || file.name, file })),
         data.value.notes,
       )
-      tell(changed ? changed + '개 필기를 반영했습니다.' : '변경된 필기가 없습니다.')
+      tell(changed ? changed + '개 필기를 반영했어요' : '변경된 필기가 없어요')
     })
   }
   function requireApiKey() {
     if (credentials.present) return true
-    tell('카드 생성에 Gemini API 키가 필요해요.', true, {
+    tell('카드 생성에 Gemini API 키가 필요해요', true, {
       label: '설정으로',
       to: '/settings?section=ai',
     })
@@ -153,7 +153,7 @@ export const useApp = defineStore('app', () => {
   async function run(notes: Note[], force = false, auto = false) {
     if (controller || !notes.length) return
     if (!requireApiKey()) return
-    if (!online.value) return tell('오프라인입니다. 연결 후 생성하세요.', true)
+    if (!online.value) return tell('오프라인이에요\n연결 후 생성하세요', true)
     controller = new AbortController()
     let count = 0,
       complete = 0
@@ -165,11 +165,11 @@ export const useApp = defineStore('app', () => {
         complete++
         await refresh()
       }
-      tell(complete + '개 필기에서 카드 ' + count + '장을 확인했습니다.')
+      tell(complete + '개 필기에서 카드 ' + count + '장을 확인했어요')
     } catch (e) {
       tell(
         controller.signal.aborted
-          ? '생성을 중단했습니다. 보관함에서 이어서 생성할 수 있습니다.'
+          ? '생성을 중단했어요\n보관함에서 이어서 생성할 수 있어요'
           : failure(e),
         !controller.signal.aborted,
       )
@@ -197,7 +197,7 @@ export const useApp = defineStore('app', () => {
       if (check !== permissionCheck || folderId !== settings.value.folderId) return
       folderPermission.value = state
       if (request && state === 'denied')
-        tell('브라우저 설정에서 폴더 읽기 권한을 허용하세요.', true)
+        tell('브라우저 설정에서 폴더 읽기 권한을 허용하세요', true)
     } catch (e) {
       if (check !== permissionCheck) return
       folderPermission.value = 'prompt'
@@ -253,7 +253,7 @@ export const useApp = defineStore('app', () => {
       await refresh()
       if (folderId !== settings.value.folderId) return
       if (manual)
-        tell(changed ? changed + '개 필기를 반영했습니다.' : '폴더의 최신 상태를 확인했습니다.')
+        tell(changed ? changed + '개 필기를 반영했어요' : '폴더의 최신 상태를 확인했어요')
       if (
         credentials.present &&
         settings.value.autoGenerateEnabled &&
@@ -297,7 +297,7 @@ export const useApp = defineStore('app', () => {
   }
   async function disconnect() {
     cancel()
-    if (await perform(() => changeFolder(), '폴더 연결을 해제했습니다. 기존 카드는 유지됩니다.'))
+    if (await perform(() => changeFolder(), '폴더 연결을 해제했어요\n기존 카드는 유지돼요'))
       syncError.value = ''
   }
   async function checkReminder() {
@@ -310,7 +310,7 @@ export const useApp = defineStore('app', () => {
     try {
       requireCurrent(
         window.isSecureContext && !!crypto.subtle && !!indexedDB,
-        'HTTPS 또는 localhost에서 열고 저장소 접근을 허용하세요.',
+        'HTTPS 또는 localhost에서 열고 저장소 접근을 허용하세요',
       )
       await refresh()
       if (await recoverInterrupted(data.value.generationJobs)) await refresh()

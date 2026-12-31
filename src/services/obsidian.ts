@@ -39,11 +39,11 @@ export async function ingest(sources: Source[], old: Note[], folderId: string | 
   )
   requireCurrent(
     folderId || paths.size || scheduleStems.size,
-    '진도표(.schedule.md)를 제외한 Markdown 필기를 선택하세요.',
+    '진도표(.schedule.md)를 제외한 Markdown 필기를 선택하세요',
   )
   requireCurrent(
     paths.size === inputs.length,
-    '파일 이름이 겹칩니다. 하위 경로를 포함한 폴더로 가져오세요.',
+    '파일 이름이 겹쳐요\n하위 경로를 포함한 폴더로 가져오세요',
   )
   const previous = old.filter((n) => n.folderId === folderId)
   const markedAsSchedule = (note: Note) =>
@@ -52,7 +52,7 @@ export async function ingest(sources: Source[], old: Note[], folderId: string | 
   const files = []
   for (const { file: source, path } of inputs) {
     const file = 'getFile' in source ? await source.getFile() : source
-    requireCurrent(file.size <= 5_000_000, '5MB가 넘는 필기는 나눠서 가져오세요.')
+    requireCurrent(file.size <= 5_000_000, '5MB가 넘는 필기는 나눠서 가져오세요')
     const known = byPath.get(path)
     const unchanged =
       folderId && known && known.lastModified === file.lastModified && known.size === file.size
@@ -192,7 +192,7 @@ export async function syncFolder(s: Preferences, notes: Note[]) {
           if (n.folderId === s.folderId && n.sourceStatus === 'linked')
             await store.put({ ...n, sourceStatus: 'denied', updatedAt: revision(n.updatedAt) })
       })
-    requireCurrent(false, '폴더 읽기 권한이 필요합니다. 다시 허용하거나 파일을 직접 가져오세요.')
+    requireCurrent(false, '폴더 읽기 권한이 필요해요\n다시 허용하거나 파일을 직접 가져오세요')
   }
   return ingest(await walk(handle), notes, s.folderId)
 }

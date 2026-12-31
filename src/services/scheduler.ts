@@ -158,7 +158,7 @@ export function undo(id: string) {
     const c = await cards.get(review.cardId)
     requireCurrent(
       c && c.updatedAt === review.cardRevision,
-      '이 카드에 더 최근 변경이 있어 평가를 취소할 수 없습니다.',
+      '이 카드에 더 최근 변경이 있어 평가를 취소할 수 없어요',
     )
     await cards.put({
       ...c,

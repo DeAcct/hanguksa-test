@@ -1,17 +1,26 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Trophy, Flame, CalendarCheck, Layers, BookOpenCheck } from '@lucide/vue'
 import { useApp } from '../stores/app'
 import AppCalendarMonth from '../components/AppCalendarMonth.vue'
-import { monthDates, monthStart } from '../services/time'
+import { monthDates, monthStart, shift } from '../services/time'
 const app = useApp()
 const stats = computed(() => app.stats)
-const metrics = computed(() => [
-  { icon: CalendarCheck, label: '학습한 날', value: stats.value.studyDays, unit: '일' },
-  { icon: Layers, label: '학습한 카드', value: stats.value.uniqueCards, unit: '장' },
-  { icon: BookOpenCheck, label: '누적 복습', value: stats.value.total, unit: '회' },
-  { icon: Flame, label: '자유 연습', value: stats.value.practice, unit: '회' },
-])
+const week = computed(() => {
+  const monday = shift(app.today, -((new Date(app.today).getUTCDay() + 6) % 7))
+  return Array.from('월화수목금토일', (weekday, index) => {
+    const date = shift(monday, index)
+    return { date, weekday, count: stats.value.activity.get(date) ?? 0 }
+  })
+})
+const progress = computed(() => {
+  let total = 0
+  let learned = 0
+  for (const group of stats.value.byCategory.values()) {
+    total += group.count
+    learned += group.learned
+  }
+  return { total, learned, percent: total ? Math.round((learned / total) * 100) : 0 }
+})
 const selected = ref('')
 const start = computed(() => selected.value || monthStart(app.today))
 const month = computed(() =>
@@ -25,18 +34,30 @@ const month = computed(() =>
   <header class="page-head">
     <h1>학습 성과</h1>
   </header>
-  <section class="record row">
-    <Trophy aria-hidden="true" />
+  <section class="record">
     <div>
-      <h2 v-if="stats.current">{{ stats.current }}일 연속 학습 중</h2>
+      <h2 v-if="stats.current">
+        <strong>{{ stats.current }}</strong
+        >일 연속 학습 중
+      </h2>
       <h2 v-else-if="stats.studyDays">지금까지 {{ stats.studyDays }}일 학습했어요</h2>
       <h2 v-else>첫 학습을 시작해 보세요</h2>
-      <div v-if="stats.studyDays" class="record-details">
-        <p>최장 {{ stats.longest }}일 연속</p>
-        <p>첫 학습 {{ stats.first?.replaceAll('-', '. ') }}</p>
-      </div>
+      <p v-if="stats.first">첫 학습 {{ stats.first.replaceAll('-', '. ') }}</p>
       <p v-else>공부한 성과를 볼 수 있어요</p>
     </div>
+    <ol class="week" aria-label="이번 주 학습 기록">
+      <li
+        v-for="d in week"
+        :key="d.date"
+        :class="{ studied: d.count, today: d.date === app.today }"
+        :aria-current="d.date === app.today ? 'date' : undefined"
+      >
+        {{ d.weekday }}<span>{{ Number(d.date.slice(-2)) }}</span>
+        <small class="sr">{{
+          d.count ? d.count + '회 학습' : d.date <= app.today ? '학습 기록 없음' : ''
+        }}</small>
+      </li>
+    </ol>
     <RouterLink
       v-if="!stats.studyDays"
       class="button primary"
@@ -44,14 +65,6 @@ const month = computed(() =>
       >{{ app.data.cards.length ? '공부방으로 가기' : '홈으로 가기' }}</RouterLink
     >
   </section>
-  <div class="metrics">
-    <div v-for="item in metrics" :key="item.label">
-      <span><component :is="item.icon" />{{ item.label }}</span
-      ><strong
-        >{{ item.value.toLocaleString('ko-KR') }}<small>{{ item.unit }}</small></strong
-      >
-    </div>
-  </div>
   <div class="columns">
     <section>
       <AppCalendarMonth :start="start" @change="selected = $event">
@@ -71,13 +84,43 @@ const month = computed(() =>
     </section>
     <div>
       <section v-if="stats.byCategory.size">
-        <h2>분류별 학습 진도</h2>
-        <p class="muted">학습한 카드 / 학습 가능한 카드</p>
+        <div class="coverage">
+          <div>
+            <h2>학습한 카드</h2>
+            <strong>{{ progress.learned.toLocaleString('ko-KR') }}<small>장</small></strong>
+            <p class="muted">
+              전체 {{ progress.total.toLocaleString('ko-KR') }}장 중
+              {{ (progress.total - progress.learned).toLocaleString('ko-KR') }}장 남음
+            </p>
+          </div>
+          <div class="ring" :style="{ '--progress': progress.percent + '%' }">
+            <b>{{ progress.percent }}%</b>
+          </div>
+        </div>
+        <h2>시대별 진도</h2>
         <div class="category" v-for="[name, group] in stats.byCategory" :key="name">
           <div class="between">
             <strong>{{ name }}</strong><span>{{ group.learned }} / {{ group.count }}장</span>
           </div>
           <progress :aria-label="name" :value="group.learned" :max="group.count" />
+        </div>
+      </section>
+      <section class="review">
+        <h2>누적 학습 기록</h2>
+        <div class="between">
+          <span>학습한 날</span><strong>{{ stats.studyDays }}일</strong>
+        </div>
+        <div class="between">
+          <span>최장 연속 학습</span><strong>{{ stats.longest }}일</strong>
+        </div>
+        <div class="between">
+          <span>학습한 카드</span><strong>{{ stats.uniqueCards.toLocaleString('ko-KR') }}장</strong>
+        </div>
+        <div class="between">
+          <span>복습</span><strong>{{ stats.total.toLocaleString('ko-KR') }}회</strong>
+        </div>
+        <div class="between">
+          <span>자유 연습</span><strong>{{ stats.practice.toLocaleString('ko-KR') }}회</strong>
         </div>
       </section>
       <section class="review">

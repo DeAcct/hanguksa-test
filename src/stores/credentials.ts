@@ -9,7 +9,7 @@ export const useCredentials = defineStore('credentials', () => {
     const candidate = value.trim()
     requireCurrent(
       /^[A-Za-z0-9._-]{16,512}$/.test(candidate),
-      '키 형식을 확인하세요. 복사한 키 전체를 입력해야 합니다.',
+      '키 형식을 확인하세요\n복사한 키 전체를 입력해야 해요',
     )
     key.value = candidate
   }

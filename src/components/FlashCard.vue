@@ -82,8 +82,8 @@ function up(e: PointerEvent) {
       <p>{{ answer.trim() || '모르겠어요' }}</p>
       <small v-if="answer.trim()">{{
         normalize(answer) === normalize(card.answer)
-          ? '정답과 일치해요.'
-          : '표현이 다르면 의미를 비교해 평가하세요.'
+          ? '정답과 일치해요'
+          : '표현이 다르면 의미를 비교해 평가하세요'
       }}</small>
       <h3>정답</h3>
     </template>

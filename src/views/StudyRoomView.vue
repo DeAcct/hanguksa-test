@@ -69,8 +69,8 @@ function begin() {
         <p class="hint" aria-live="polite">
           {{
             updatesSchedule(filter)
-              ? '평가에 따라 다음 복습 일정이 바뀌어요.'
-              : '복습 일정은 그대로 두고 연습해요.'
+              ? '평가에 따라 다음 복습 일정이 바뀌어요'
+              : '복습 일정은 그대로 두고 연습해요'
           }}
         </p>
         <button class="primary" type="submit"><Play aria-hidden="true" />학습 시작</button>

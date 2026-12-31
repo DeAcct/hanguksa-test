@@ -75,10 +75,10 @@ const {
       <h2 v-else-if="activity === 'delayed'">지금 장기기억을 점검할 카드가 없어요</h2>
       <h2 v-else>{{ status.heading }}</h2>
       <p v-if="activity === 'general' && app.plan.queue.length">
-        {{ app.plan.queue.length }}장을 더 복습할 수 있습니다.
+        {{ app.plan.queue.length }}장을 더 복습할 수 있어요
       </p>
       <p v-else-if="activity === 'general'">{{ status.detail }}</p>
-      <p v-else-if="!app.data.cards.length">보관함에서 필기를 가져와 첫 카드를 만들어 보세요.</p>
+      <p v-else-if="!app.data.cards.length">보관함에서 필기를 가져와 첫 카드를 만들어 보세요</p>
       <button v-if="queues[activity].length" :disabled="app.busy" class="primary" @click="start()">
         {{ mode === 'practice' ? '다시 연습' : '복습 시작' }}
       </button>
