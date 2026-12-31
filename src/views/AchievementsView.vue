@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useApp } from '../stores/app'
+import { arc } from 'd3-shape'
+import WeeklyChart from '../components/WeeklyChart.vue'
 import AppCalendarMonth from '../components/AppCalendarMonth.vue'
 import { monthDates, monthStart, shift } from '../services/time'
 const app = useApp()
@@ -21,6 +23,11 @@ const progress = computed(() => {
   }
   return { total, learned, percent: total ? Math.round((learned / total) * 100) : 0 }
 })
+const ring = arc<{ percent: number }>()
+  .innerRadius(40)
+  .outerRadius(50)
+  .startAngle(0)
+  .endAngle((d) => (d.percent / 100) * 2 * Math.PI)
 const selected = ref('')
 const start = computed(() => selected.value || monthStart(app.today))
 const month = computed(() =>
@@ -37,27 +44,14 @@ const month = computed(() =>
   <section class="record">
     <div>
       <h2 v-if="stats.current">
-        <strong>{{ stats.current }}</strong
-        >일 연속 학습 중
+        <strong>{{ stats.current }}</strong>일 연속 학습 중
       </h2>
       <h2 v-else-if="stats.studyDays">지금까지 {{ stats.studyDays }}일 학습했어요</h2>
       <h2 v-else>첫 학습을 시작해 보세요</h2>
       <p v-if="stats.first">첫 학습 {{ stats.first.replaceAll('-', '. ') }}</p>
       <p v-else>공부한 성과를 볼 수 있어요</p>
     </div>
-    <ol class="week" aria-label="이번 주 학습 기록">
-      <li
-        v-for="d in week"
-        :key="d.date"
-        :class="{ studied: d.count, today: d.date === app.today }"
-        :aria-current="d.date === app.today ? 'date' : undefined"
-      >
-        {{ d.weekday }}<span>{{ Number(d.date.slice(-2)) }}</span>
-        <small class="sr">{{
-          d.count ? d.count + '회 학습' : d.date <= app.today ? '학습 기록 없음' : ''
-        }}</small>
-      </li>
-    </ol>
+    <WeeklyChart :days="week" :today="app.today" kind="학습" aria-label="이번 주 학습 기록" />
     <RouterLink
       v-if="!stats.studyDays"
       class="button primary"
@@ -93,7 +87,11 @@ const month = computed(() =>
               {{ (progress.total - progress.learned).toLocaleString('ko-KR') }}장 남음
             </p>
           </div>
-          <div class="ring" :style="{ '--progress': progress.percent + '%' }">
+          <div class="ring">
+            <svg viewBox="-50 -50 100 100" aria-hidden="true">
+              <circle r="45" fill="none" stroke="var(--slate-4)" stroke-width="10" />
+              <path :d="ring(progress) ?? undefined" fill="var(--action)" />
+            </svg>
             <b>{{ progress.percent }}%</b>
           </div>
         </div>

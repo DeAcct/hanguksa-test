@@ -2,7 +2,9 @@
 @use 'home/welcome';
 @use 'home/metrics';
 @use 'home/connections';
-@use 'home/week';
+.week .weekly-chart {
+  margin-top: 24px;
+}
 
 .date {
   color: var(--muted);

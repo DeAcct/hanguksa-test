@@ -16,13 +16,13 @@ import {
 import { useApp } from '../stores/app'
 import { useStudyStatus } from '../composables/useStudySession'
 import { dDay } from '../services/time'
+import WeeklyChart from '../components/WeeklyChart.vue'
 import Landscape from '../components/Landscape.vue'
 import ImportControls from '../components/ImportControls.vue'
 const app = useApp()
 const status = useStudyStatus()
 const week = computed(() => app.stats.week)
 const weekTotal = computed(() => week.value.reduce((sum, d) => sum + d.count, 0))
-const max = computed(() => Math.max(1, ...week.value.map((d) => d.count)))
 const date = computed(() =>
   new Date(app.now).toLocaleDateString('ko-KR', {
     dateStyle: 'full',
@@ -83,19 +83,7 @@ const noNotes = computed(() => !app.studyNotes.length)
         <h2>최근 7일 학습량</h2>
         <span class="muted">총 {{ weekTotal }}회</span>
       </div>
-      <ol class="week-strip" :class="{ 'empty-week': !weekTotal }" aria-label="날짜별 복습 횟수">
-        <li v-for="d in week" :key="d.date" :class="{ today: d.date === app.today }">
-          <template v-if="weekTotal">
-            <div class="meter"><div :style="{ height: (100 * d.count) / max + '%' }"></div></div>
-            <span>{{ d.count }}<span class="sr">회</span></span>
-          </template>
-          <time :datetime="d.date">{{ d.date === app.today ? '오늘' : d.weekday }}</time>
-          <span v-if="!weekTotal" class="date-number"
-            >{{ Number(d.date.slice(-2)) }}<span class="sr">일 복습 0회</span></span
-          >
-        </li>
-      </ol>
-      <p v-if="!weekTotal" class="week-empty-text">아직 복습 기록이 없어요</p>
+      <WeeklyChart :days="week" :today="app.today" kind="복습" aria-label="날짜별 복습 횟수" />
     </section>
     <div class="connections">
       <RouterLink class="connection" to="/settings?section=study">

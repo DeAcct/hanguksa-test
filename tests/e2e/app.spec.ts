@@ -49,6 +49,9 @@ test('학습 전 성과 요약과 달력을 화면 너비에 맞게 표시한다
   await page.goto('./')
   const nav = page.getByRole('navigation', { name: '주 메뉴' })
   const achievements = nav.getByRole('link', { name: '성과' })
+  const chart = page.getByRole('list', { name: '날짜별 복습 횟수' })
+  await expect(chart.getByRole('listitem')).toHaveCount(7)
+  await expect(chart.locator('[aria-current="date"]')).toContainText('0회 복습')
   await expect(page.getByText(/API 사용량|토큰|유료 요율/)).toHaveCount(0)
   await page.getByRole('link', { name: '성과', exact: true }).click()
   await expect(page.getByText('첫 학습을 시작해 보세요')).toBeVisible()
@@ -73,7 +76,7 @@ test('학습 전 성과 요약과 달력을 화면 너비에 맞게 표시한다
   await expect(title).toHaveText(selectedYear - 1 + '년 12월')
   await next.click()
   await expect(title).toHaveText(selectedYear + '년 01월')
-  await expect(page.locator('time').first()).toHaveAttribute('datetime', selectedYear + '-01-01')
+  await expect(page.locator('.calendar time').first()).toHaveAttribute('datetime', selectedYear + '-01-01')
   for (const width of [360, 412, 768, 1440]) {
     await page.setViewportSize({ width, height: 820 })
     await nav.getByRole('link', { name: '홈' }).click()
